@@ -11,7 +11,7 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.api.deps import CurrentUser, DbSession, RequireOwner, ensure_pg_access
 from app.models.enums import BedStatus
@@ -321,6 +321,15 @@ async def update_room(
                 status.HTTP_409_CONFLICT,
                 "Room " + data["room_number"] + " already exists on this floor",
             )
+
+    # Each bed stores its own copy of the rent, so a new room rent has to be
+    # carried over. Beds priced differently from the room are left alone.
+    if "monthly_rent" in data and data["monthly_rent"] != room.monthly_rent:
+        await db.execute(
+            update(Bed)
+            .where(Bed.room_id == room_id, Bed.monthly_rent == room.monthly_rent)
+            .values(monthly_rent=data["monthly_rent"])
+        )
 
     for field, value in data.items():
         setattr(room, field, value)

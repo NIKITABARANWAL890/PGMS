@@ -25,6 +25,7 @@ import {
   usePgRoomsQuery,
   useUpdateBedStatusMutation,
 } from '../propertiesApi'
+import { EditRoomDrawer } from './EditRoomDrawer'
 import { PropertyBanner } from './PropertyBanner'
 
 const BED_TONE: Record<BedStatus, 'green' | 'amber' | 'slate'> = {
@@ -191,6 +192,8 @@ function RoomPanel({
     useDeleteBedMutation()
   const [pendingBed, setPendingBed] = useState<(typeof room.beds)[number] | null>(null)
 
+  const [editing, setEditing] = useState(false)
+
   const missing = Math.max(0, room.total_beds - room.beds.length)
 
   return (
@@ -227,6 +230,13 @@ function RoomPanel({
               {generating ? 'Creating…' : `Add ${missing} missing bed(s)`}
             </Button>
           ) : null}
+          <Button
+            variant="ghost"
+            onClick={() => setEditing(true)}
+            aria-label={`Edit room ${room.room_number}`}
+          >
+            Edit
+          </Button>
           <button
             type="button"
             onClick={onDelete}
@@ -298,6 +308,10 @@ function RoomPanel({
           ))}
         </div>
       )}
+
+      {editing ? (
+        <EditRoomDrawer room={room} pgId={pgId} onClose={() => setEditing(false)} />
+      ) : null}
 
       {pendingBed ? (
         <ConfirmDelete

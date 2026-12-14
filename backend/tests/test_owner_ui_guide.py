@@ -423,3 +423,35 @@ async def test_new_setup_endpoints_are_pg_scoped_for_staff(client: AsyncClient):
         assert (
             await client.get(f"/pgs/{unassigned['id']}/{path}", headers=headers)
         ).status_code == 403, path
+
+
+async def test_changing_room_rent_updates_beds_still_on_the_old_rent(client: AsyncClient):
+    token = await _owner(client)
+    headers = auth_headers(token)
+    pg = await create_pg(client, token, "Sunrise PG", "24th Main")
+    building = await client.post(
+        f"/pgs/{pg['id']}/buildings", json={"name": "Main"}, headers=headers
+    )
+    floors = await client.post(
+        f"/buildings/{building.json()['id']}/floors/generate",
+        json={"floor_count": 1},
+        headers=headers,
+    )
+    room = await client.post(
+        f"/floors/{floors.json()[0]['id']}/rooms",
+        json={"room_number": "101", "room_type": "double", "total_beds": 2, "monthly_rent": "8000.00"},
+        headers=headers,
+    )
+    room_id = room.json()["id"]
+    beds = (await client.get(f"/rooms/{room_id}/beds", headers=headers)).json()
+    await client.patch(
+        f"/beds/{beds[1]['id']}", json={"monthly_rent": "9500.00"}, headers=headers
+    )
+
+    edited = await client.patch(
+        f"/rooms/{room_id}", json={"monthly_rent": "8500.00"}, headers=headers
+    )
+    assert edited.status_code == 200, edited.text
+
+    after = (await client.get(f"/rooms/{room_id}/beds", headers=headers)).json()
+    assert [bed["monthly_rent"] for bed in after] == ["8500.00", "9500.00"]

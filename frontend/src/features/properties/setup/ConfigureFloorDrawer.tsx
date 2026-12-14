@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import {
-  Badge,
   Button,
   Drawer,
   ErrorNote,
@@ -9,24 +8,19 @@ import {
   Select,
   TextInput,
 } from '@/components/ui'
-import type { Bed, Room, RoomType } from '@/types/api'
-import { apiErrorMessage, formatRupees } from '@/utils/format'
+import type { Room, RoomType } from '@/types/api'
+import { apiErrorMessage } from '@/utils/format'
 
-import {
-  useCreateRoomMutation,
-  useGenerateBedsMutation,
-  useListFloorRoomsQuery,
-  useListRoomBedsQuery,
-} from '../propertiesApi'
+import { useCreateRoomMutation, useListFloorRoomsQuery } from '../propertiesApi'
 
-const ROOM_TYPES: { value: RoomType; label: string; beds: number }[] = [
+export const ROOM_TYPES: { value: RoomType; label: string; beds: number }[] = [
   { value: 'single', label: 'Single', beds: 1 },
   { value: 'double', label: 'Double', beds: 2 },
   { value: 'triple', label: 'Triple', beds: 3 },
   { value: 'sharing', label: 'Sharing', beds: 4 },
 ]
 
-type Stage = 'count' | 'room' | 'ask-beds' | 'beds' | 'summary'
+type Stage = 'count' | 'room' | 'summary'
 
 /**
  * Numbers rooms the way the guide's own wireframe does: floor 2 gets
@@ -58,8 +52,9 @@ export function nextRoomNumbers(
 /**
  * Configure one floor without leaving the floors list.
  *
- * The flow: how many rooms? -> numbers generated for you -> fill in each
- * room's details -> add its beds. Asking for a count up front and generating
+ * The flow: how many rooms? -> numbers generated for you -> fill in the
+ * details, once for all of them or room by room. Beds are created with each
+ * room. Asking for a count up front and generating
  * "201, 202, 203" is the same shortcut the guide already uses for beds ("ask
  * for a bed count, create Bed A, Bed B...") applied one level up, so a
  * ten-room floor costs one number entered rather than ten room numbers typed.
@@ -92,14 +87,10 @@ export function ConfigureFloorDrawer({
     { skip: !open || !floorId },
   )
   const [createRoom, { isLoading: savingRoom, error: roomError }] = useCreateRoomMutation()
-  const [generateBeds, { isLoading: savingBeds, error: bedError }] =
-    useGenerateBedsMutation()
-
   const [stage, setStage] = useState<Stage>('count')
   const [roomCount, setRoomCount] = useState('1')
   const [queue, setQueue] = useState<string[]>([])
   const [configuredThisSession, setConfiguredThisSession] = useState(0)
-  const [savedRoom, setSavedRoom] = useState<Room | null>(null)
 
   const [roomNumber, setRoomNumber] = useState('')
   const [roomType, setRoomType] = useState<RoomType>('double')
@@ -107,7 +98,7 @@ export function ConfigureFloorDrawer({
   const [rent, setRent] = useState('')
   const [description, setDescription] = useState('')
 
-  const error = roomError ?? bedError
+  const [savingAll, setSavingAll] = useState(false)
   const bedCount = Number(totalBeds) || 1
   const canSaveRoom = roomNumber.trim() !== '' && rent.trim() !== ''
 
@@ -126,7 +117,6 @@ export function ConfigureFloorDrawer({
     setRoomCount('1')
     setQueue([])
     setConfiguredThisSession(0)
-    setSavedRoom(null)
     setRoomNumber('')
     setDescription('')
   }
@@ -138,39 +128,52 @@ export function ConfigureFloorDrawer({
     setStage('room')
   }
 
-  const saveRoom = async () => {
-    if (!canSaveRoom) return
-    const created = await createRoom({
+  const createWithBeds = (number: string) =>
+    createRoom({
       floorId,
       pgId,
-      room_number: roomNumber.trim(),
+      room_number: number,
       room_type: roomType,
       total_beds: bedCount,
       monthly_rent: rent,
       description: description.trim() || null,
-      // Beds are the explicit next step here, so the room must not seed its
-      // own — otherwise that step would find the room already full.
-      generate_beds: false,
+      generate_beds: true,
     })
       .unwrap()
-      .catch(() => undefined)
+      .then(() => true)
+      .catch(() => false)
 
-    if (created) {
-      setSavedRoom(created)
-      setConfiguredThisSession((n) => n + 1)
-      setStage('ask-beds')
-    }
-  }
+  const saveRoom = async () => {
+    if (!canSaveRoom) return
+    if (!(await createWithBeds(roomNumber.trim()))) return
 
-  /** Move to the next queued room number, or the summary once none remain. */
-  const advanceQueue = () => {
+    setConfiguredThisSession((n) => n + 1)
     const remaining = queue.slice(1)
     setQueue(remaining)
-    setSavedRoom(null)
     if (remaining.length > 0) {
       setRoomNumber(remaining[0])
       setDescription('')
-      setStage('room')
+    } else {
+      setStage('summary')
+    }
+  }
+
+  /** Save every remaining room with the details currently in the form. */
+  const saveAllRooms = async () => {
+    if (!canSaveRoom) return
+    setSavingAll(true)
+    // The form's number may have been renamed; the rest are as generated.
+    const numbers = [roomNumber.trim(), ...queue.slice(1)]
+    let saved = 0
+    // One at a time, so a failure stops at a known room with the rest intact.
+    while (saved < numbers.length && (await createWithBeds(numbers[saved]))) saved++
+    setSavingAll(false)
+    setConfiguredThisSession((n) => n + saved)
+
+    const remaining = queue.slice(saved)
+    setQueue(remaining)
+    if (remaining.length > 0) {
+      setRoomNumber(numbers[saved])
     } else {
       setStage('summary')
     }
@@ -228,28 +231,23 @@ export function ConfigureFloorDrawer({
                     resetAll()
                     onClose()
                   }}
+                  disabled={savingAll}
                 >
                   Cancel
                 </Button>
-                <Button onClick={saveRoom} disabled={!canSaveRoom || savingRoom}>
-                  {savingRoom ? 'Saving…' : 'Save room'}
+                <Button
+                  variant={queue.length > 1 ? 'secondary' : 'primary'}
+                  onClick={saveRoom}
+                  disabled={!canSaveRoom || savingRoom || savingAll}
+                >
+                  {savingRoom && !savingAll ? 'Saving…' : 'Save room'}
                 </Button>
+                {queue.length > 1 ? (
+                  <Button onClick={saveAllRooms} disabled={!canSaveRoom || savingRoom || savingAll}>
+                    {savingAll ? 'Saving…' : `Save all ${queue.length} rooms`}
+                  </Button>
+                ) : null}
               </>
-            ) : null}
-
-            {stage === 'ask-beds' ? (
-              <>
-                <Button variant="secondary" onClick={advanceQueue}>
-                  Skip beds
-                </Button>
-                <Button onClick={() => setStage('beds')}>Add beds</Button>
-              </>
-            ) : null}
-
-            {stage === 'beds' ? (
-              <Button onClick={advanceQueue}>
-                {queue.length > 1 ? 'Next room' : 'Finish floor'}
-              </Button>
             ) : null}
 
             {stage === 'summary' ? (
@@ -264,9 +262,9 @@ export function ConfigureFloorDrawer({
         </div>
       }
     >
-      {error ? (
+      {roomError ? (
         <div className="mb-4">
-          <ErrorNote>{apiErrorMessage(error, 'Could not save')}</ErrorNote>
+          <ErrorNote>{apiErrorMessage(roomError, 'Could not save')}</ErrorNote>
         </div>
       ) : null}
 
@@ -358,7 +356,7 @@ export function ConfigureFloorDrawer({
               </Select>
             </Field>
 
-            <Field label="Total beds" required>
+            <Field label="Total beds" required hint="Created with the room, as Bed A, B…">
               <TextInput
                 value={totalBeds}
                 onChange={(event) => setTotalBeds(event.target.value)}
@@ -385,40 +383,14 @@ export function ConfigureFloorDrawer({
               </Field>
             </div>
           </div>
-        </section>
-      ) : null}
 
-      {stage === 'ask-beds' && savedRoom ? (
-        <section className="py-6 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-xl text-emerald-600">
-            ✓
-          </div>
-          <h3 className="text-base font-semibold text-slate-900">
-            Room {savedRoom.room_number} saved
-          </h3>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-slate-600">
-            It is declared with {savedRoom.total_beds} bed(s) at{' '}
-            {formatRupees(savedRoom.monthly_rent)} each. Add them now?
-          </p>
-        </section>
-      ) : null}
-
-      {stage === 'beds' && savedRoom ? (
-        <section>
-          <StepHeading step={3} title={`Beds for room ${savedRoom.room_number}`} />
-          <BedsForRoom
-            pgId={pgId}
-            room={savedRoom}
-            busy={savingBeds}
-            onGenerate={() =>
-              generateBeds({
-                roomId: savedRoom.id,
-                pgId,
-                bed_count: savedRoom.total_beds,
-                monthly_rent: savedRoom.monthly_rent,
-              })
-            }
-          />
+          {queue.length > 1 ? (
+            <p className="mt-4 rounded-lg bg-brand-50 px-3 py-2 text-sm text-slate-700">
+              Same for every room? <span className="font-medium">Save all</span> also
+              creates {queue.slice(1).join(', ')} with this type, beds, rent and
+              description. You can edit any room later.
+            </p>
+          ) : null}
         </section>
       ) : null}
 
@@ -431,7 +403,7 @@ export function ConfigureFloorDrawer({
             {configuredThisSession} room{configuredThisSession === 1 ? '' : 's'} configured
           </h3>
           <p className="mx-auto mt-1 max-w-sm text-sm text-slate-600">
-            {floorLabel} now has {existingRooms.length + configuredThisSession} room(s) in
+            {floorLabel} now has {existingRooms.length} room(s) in
             total. Add more, or you're done here.
           </p>
         </section>
@@ -515,58 +487,5 @@ function ExistingRooms({ rooms }: { rooms: Room[] }) {
         ))}
       </div>
     </div>
-  )
-}
-
-function BedsForRoom({
-  pgId,
-  room,
-  busy,
-  onGenerate,
-}: {
-  pgId: string
-  room: Room
-  busy: boolean
-  onGenerate: () => void
-}) {
-  const { data: beds = [] } = useListRoomBedsQuery({ roomId: room.id, pgId })
-  const missing = Math.max(0, room.total_beds - beds.length)
-
-  return (
-    <>
-      {missing > 0 ? (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand-100 bg-brand-50 px-4 py-3">
-          <p className="text-sm text-slate-700">
-            {missing} of {room.total_beds} bed(s) still to create.
-          </p>
-          <Button variant="secondary" onClick={onGenerate} disabled={busy}>
-            {busy
-              ? 'Creating…'
-              : `Create Bed A–${String.fromCharCode(64 + room.total_beds)}`}
-          </Button>
-        </div>
-      ) : (
-        <p className="mb-4 rounded-lg bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
-          All {room.total_beds} bed(s) created.
-        </p>
-      )}
-
-      <div className="grid gap-2 sm:grid-cols-2">
-        {beds.map((bed: Bed) => (
-          <div
-            key={bed.id}
-            className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
-          >
-            <span>
-              <span className="font-medium text-slate-800">{bed.bed_label}</span>
-              <span className="block text-xs text-slate-500">
-                {formatRupees(bed.monthly_rent)}/mo
-              </span>
-            </span>
-            <Badge tone="amber">{bed.status}</Badge>
-          </div>
-        ))}
-      </div>
-    </>
   )
 }

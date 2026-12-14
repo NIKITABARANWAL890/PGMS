@@ -32,7 +32,7 @@ interface StubRoom {
   description: unknown
 }
 
-/** A fake server whose room/bed endpoints actually persist across calls. */
+/** A fake server whose room endpoints actually persist across calls. */
 function stubServer(posts: Post[], seedRooms: { room_number: string }[] = []) {
   const rooms = new Map<string, StubRoom>(
     seedRooms.map((r, i) => [
@@ -48,9 +48,7 @@ function stubServer(posts: Post[], seedRooms: { room_number: string }[] = []) {
       },
     ]),
   )
-  const beds = new Map<string, unknown[]>()
   let nextRoomId = 0
-  let nextBedId = 0
 
   vi.stubGlobal(
     'fetch',
@@ -60,8 +58,6 @@ function stubServer(posts: Post[], seedRooms: { room_number: string }[] = []) {
 
       if (request.method === 'GET') {
         if (url === `/floors/${FLOOR_ID}/rooms`) return json([...rooms.values()])
-        const bedsMatch = url.match(/^\/rooms\/([^/]+)\/beds$/)
-        if (bedsMatch) return json(beds.get(bedsMatch[1]) ?? [])
         return json([])
       }
 
@@ -81,25 +77,9 @@ function stubServer(posts: Post[], seedRooms: { room_number: string }[] = []) {
             description: body.description ?? null,
           }
           rooms.set(id, room)
-          beds.set(id, [])
           return json(room, 201)
         }
 
-        const genMatch = url.match(/^\/rooms\/([^/]+)\/beds\/generate$/)
-        if (genMatch) {
-          const roomId = genMatch[1]
-          const room = rooms.get(roomId) as { total_beds: number; monthly_rent: string }
-          const labels = ['Bed A', 'Bed B', 'Bed C', 'Bed D'].slice(0, room.total_beds)
-          const generated = labels.map((label) => ({
-            id: `bed-${nextBedId++}`,
-            room_id: roomId,
-            bed_label: label,
-            status: 'vacant',
-            monthly_rent: room.monthly_rent,
-          }))
-          beds.set(roomId, generated)
-          return json(generated, 201)
-        }
       }
       return json({ detail: 'not found' }, 404)
     }),
@@ -179,7 +159,7 @@ describe('ConfigureFloorDrawer', () => {
     expect(await screen.findByDisplayValue('202')).toBeInTheDocument()
   })
 
-  it('walks through every generated room, saving each and offering beds', async () => {
+  it('walks through every generated room, creating beds with each', async () => {
     const posts: Post[] = []
     stubServer(posts)
     const user = userEvent.setup()
@@ -190,38 +170,42 @@ describe('ConfigureFloorDrawer', () => {
     await user.type(countField, '2')
     await user.click(screen.getByRole('button', { name: /generate rooms/i }))
 
-    // Room 1 of 2: the number is pre-filled, only rent is required.
     expect(await screen.findByDisplayValue('201')).toBeInTheDocument()
     expect(screen.getByText(/room 1 of 2/i)).toBeInTheDocument()
     await user.type(screen.getByLabelText(/monthly rent/i), '8000')
-    await user.click(screen.getByRole('button', { name: /save room/i }))
+    await user.click(screen.getByRole('button', { name: /^save room$/i }))
 
-    await waitFor(() => {
-      expect(posts.some((p) => p.body.room_number === '201')).toBe(true)
-    })
-    expect(posts.find((p) => p.body.room_number === '201')!.body).toMatchObject({
-      generate_beds: false,
-    })
-    expect(await screen.findByText(/room 201 saved/i)).toBeInTheDocument()
-
-    // Skip beds on room 1, land straight on room 2 -- no manual re-entry.
-    await user.click(screen.getByRole('button', { name: /skip beds/i }))
+    // Straight on to room 2, with no separate bed step.
     expect(await screen.findByDisplayValue('202')).toBeInTheDocument()
     expect(screen.getByText(/room 2 of 2/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^save room$/i }))
 
-    await user.type(screen.getByLabelText(/monthly rent/i), '8500')
-    await user.click(screen.getByRole('button', { name: /save room/i }))
-    await user.click(await screen.findByRole('button', { name: /^add beds$/i }))
-
-    expect(await screen.findByText(/beds for room 202/i)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /create bed a–b/i }))
-    await waitFor(() => {
-      expect(posts.some((p) => p.url === '/rooms/room-1/beds/generate')).toBe(true)
-    })
-
-    // Last room in the queue -> "Finish floor", landing on the summary.
-    await user.click(screen.getByRole('button', { name: /finish floor/i }))
     expect(await screen.findByText(/2 rooms configured/i)).toBeInTheDocument()
+    expect(posts.map((p) => p.body.generate_beds)).toEqual([true, true])
+  })
+
+  it('saves every room at once with the same details', async () => {
+    const posts: Post[] = []
+    stubServer(posts)
+    const user = userEvent.setup()
+    renderDrawer()
+
+    await user.clear(await screen.findByLabelText(/number of rooms/i))
+    await user.type(screen.getByLabelText(/number of rooms/i), '3')
+    await user.click(screen.getByRole('button', { name: /generate rooms/i }))
+    await user.type(screen.getByLabelText(/monthly rent/i), '8000')
+    await user.click(screen.getByRole('button', { name: /save all 3 rooms/i }))
+
+    expect(await screen.findByText(/3 rooms configured/i)).toBeInTheDocument()
+    expect(await screen.findByText(/now has 3 room\(s\)/i)).toBeInTheDocument()
+    expect(posts.map((p) => p.body.room_number)).toEqual(['201', '202', '203'])
+    for (const post of posts) {
+      expect(post.body).toMatchObject({
+        total_beds: 2,
+        monthly_rent: '8000',
+        generate_beds: true,
+      })
+    }
   })
 
   it('lets the owner rename an auto-generated room number', async () => {
@@ -255,7 +239,6 @@ describe('ConfigureFloorDrawer', () => {
     await user.click(screen.getByRole('button', { name: /generate rooms/i }))
     await user.type(screen.getByLabelText(/monthly rent/i), '8000')
     await user.click(screen.getByRole('button', { name: /save room/i }))
-    await user.click(await screen.findByRole('button', { name: /skip beds/i }))
 
     expect(await screen.findByText(/1 room configured/i)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /add more rooms/i }))
@@ -275,7 +258,6 @@ describe('ConfigureFloorDrawer', () => {
     await user.click(screen.getByRole('button', { name: /generate rooms/i }))
     await user.type(screen.getByLabelText(/monthly rent/i), '8000')
     await user.click(screen.getByRole('button', { name: /save room/i }))
-    await user.click(await screen.findByRole('button', { name: /skip beds/i }))
 
     expect(onFloorConfigured).not.toHaveBeenCalled()
     await user.click(await screen.findByRole('button', { name: /^done$/i }))
