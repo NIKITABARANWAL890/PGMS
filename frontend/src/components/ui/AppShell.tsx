@@ -42,15 +42,15 @@ export function AppShell({
   children: ReactNode
 }) {
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-dvh flex-col">
       <TopNavbar brand={brand} />
 
-      <div className="relative flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
         <PrimarySidebar navItems={navItems} collapsible={Boolean(secondaryNav)} />
 
         {secondaryNav}
 
-        <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-20 py-7">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 sm:px-6 md:py-7 lg:px-10 xl:px-20">
           {children}
         </main>
       </div>
@@ -69,14 +69,16 @@ function PrimarySidebar({
   const showLabels = !collapsible || expanded
 
   const nav = (
-    <nav className="flex-1 space-y-0.5 px-3 py-4">
+    <nav className="flex flex-1 justify-around gap-1 px-2 py-1.5 md:block md:space-y-0.5 md:px-3 md:py-4">
       {navItems.map((item) =>
         item.comingSoon ? (
           <span
             key={item.label}
             title={item.label}
             className={[
-              'flex cursor-not-allowed items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-500',
+              // Unreachable screens are left off the phone tab bar, which only
+              // has room for places you can actually go.
+              'hidden cursor-not-allowed items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-500 md:flex',
               showLabels ? 'justify-between' : 'justify-center',
             ].join(' ')}
           >
@@ -100,8 +102,9 @@ function PrimarySidebar({
             title={showLabels ? undefined : item.label}
             className={({ isActive }) =>
               [
-                'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors',
-                showLabels ? '' : 'justify-center',
+                'flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-2 py-1 text-xs transition-colors',
+                'md:min-h-0 md:flex-none md:flex-row md:gap-2.5 md:px-3 md:py-2 md:text-sm',
+                showLabels ? 'md:justify-start' : 'md:justify-center',
                 isActive
                   ? 'bg-linear-to-r from-brand-600 to-brand-500 font-medium text-white shadow-sm'
                   : 'text-slate-300 hover:bg-white/5 hover:text-white',
@@ -111,7 +114,7 @@ function PrimarySidebar({
             <span className="shrink-0 opacity-90 [&>svg]:h-4.5 [&>svg]:w-4.5">
               {item.icon}
             </span>
-            {showLabels ? item.label : null}
+            <span className={showLabels ? undefined : 'md:hidden'}>{item.label}</span>
           </NavLink>
         ),
       )}
@@ -120,7 +123,7 @@ function PrimarySidebar({
 
   if (!collapsible) {
     return (
-      <aside className="hidden w-60 shrink-0 flex-col overflow-y-auto bg-linear-to-b from-navy-900 to-navy-800 text-slate-200 md:flex">
+      <aside className="order-last flex shrink-0 flex-col bg-navy-900 pb-[env(safe-area-inset-bottom)] text-slate-200 md:order-none md:w-60 md:overflow-y-auto md:bg-linear-to-b md:from-navy-900 md:to-navy-800 md:pb-0">
         {nav}
       </aside>
     )
@@ -136,8 +139,9 @@ function PrimarySidebar({
         onMouseEnter={() => setExpanded(true)}
         onMouseLeave={() => setExpanded(false)}
         className={[
-          'absolute inset-y-0 left-0 z-30 hidden flex-col overflow-y-auto bg-linear-to-b from-navy-900 to-navy-800 text-slate-200 transition-[width] duration-200 md:flex',
-          expanded ? 'w-64 shadow-2xl' : 'w-16',
+          'order-last flex shrink-0 flex-col bg-navy-900 pb-[env(safe-area-inset-bottom)] text-slate-200',
+          'md:absolute md:inset-y-0 md:left-0 md:z-30 md:overflow-y-auto md:bg-linear-to-b md:from-navy-900 md:to-navy-800 md:pb-0 md:transition-[width] md:duration-200',
+          expanded ? 'md:w-64 md:shadow-2xl' : 'md:w-16',
         ].join(' ')}
       >
         {nav}
@@ -154,12 +158,12 @@ function PrimarySidebar({
  */
 function TopNavbar({ brand }: { brand: string }) {
   return (
-    <header className="z-20 flex shrink-0 items-center gap-3 border-b border-slate-200 bg-white/85 px-26 py-4 shadow-sm backdrop-blur">
+    <header className="z-20 flex shrink-0 items-center gap-3 border-b border-slate-200 bg-white/85 px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 shadow-sm backdrop-blur sm:px-6 md:py-4 lg:px-10 xl:px-26">
       <Link to="/" className="flex shrink-0 items-center gap-2.5">
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-brand-600 to-violet-600 text-sm font-bold text-white shadow-sm">
           PG
         </span>
-        <span className="hidden text-base font-bold tracking-tight text-slate-900 sm:block">
+        <span className="text-base font-bold tracking-tight text-slate-900">
           {brand}
         </span>
       </Link>
@@ -316,10 +320,10 @@ export function PageHeader({
   breadcrumbs?: BreadcrumbItem[]
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between md:mb-6">
       <div>
         {breadcrumbs ? <Breadcrumbs items={breadcrumbs} /> : null}
-        <h1 className="text-2xl font-bold tracking-tight text-navy-900">{title}</h1>
+        <h1 className="text-xl font-bold tracking-tight text-navy-900 md:text-2xl">{title}</h1>
         {description ? <p className="mt-1 text-sm text-slate-600">{description}</p> : null}
       </div>
       {action}

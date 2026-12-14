@@ -16,9 +16,9 @@ import type { PGSummary } from '@/types/api'
  */
 export function PropertyBanner({ pg }: { pg: PGSummary }) {
   return (
-    <div className="mb-5 rounded-2xl border border-brand-100 bg-white px-5 py-4">
+    <div className="mb-5 rounded-2xl border border-brand-100 bg-white px-4 py-3 md:px-5 md:py-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-bold tracking-tight text-navy-900">{pg.name}</h1>
+        <h1 className="text-xl font-bold md:text-2xl tracking-tight text-navy-900">{pg.name}</h1>
         <Badge tone="green">Active</Badge>
         {pg.pg_code ? <Badge tone="slate">{pg.pg_code}</Badge> : null}
       </div>

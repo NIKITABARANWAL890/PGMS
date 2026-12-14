@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import {
@@ -53,9 +54,14 @@ export function WorkspaceSidebar({ pgId }: { pgId: string }) {
   const activeSegment =
     location.pathname.split(`/properties/${pgId}`)[1]?.replace(/^\//, '').split('/')[0] ?? ''
 
+  const activeRef = useRef<HTMLAnchorElement>(null)
+  useEffect(() => {
+    activeRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [activeSegment])
+
   return (
-    <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white md:flex">
-      <nav className="flex-1 space-y-0.5 px-3 py-3">
+    <aside className="shrink-0 overflow-x-auto border-b border-slate-200 bg-white md:flex md:w-56 md:flex-col md:overflow-x-hidden md:overflow-y-auto md:border-r md:border-b-0 lg:w-64">
+      <nav className="flex w-max gap-1 px-3 py-2 md:block md:w-auto md:flex-1 md:space-y-0.5 md:py-3">
         {NAV.map((item) => {
           const isActive =
             activeSegment === item.to || item.alsoActiveFor?.includes(activeSegment)
@@ -65,7 +71,7 @@ export function WorkspaceSidebar({ pgId }: { pgId: string }) {
               <span
                 key={item.label}
                 title={`Arrives in Phase ${item.phase}`}
-                className="flex cursor-not-allowed items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm text-slate-300"
+                className="hidden cursor-not-allowed items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 md:flex"
               >
                 <span className="flex items-center gap-2.5 [&>svg]:h-4.5 [&>svg]:w-4.5">
                   {item.icon}
@@ -79,10 +85,11 @@ export function WorkspaceSidebar({ pgId }: { pgId: string }) {
           return (
             <Link
               key={item.label}
+              ref={isActive ? activeRef : undefined}
               to={`/properties/${pgId}${item.to ? `/${item.to}` : ''}`}
               aria-current={isActive ? 'page' : undefined}
               className={[
-                'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors',
+                'flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm whitespace-nowrap transition-colors md:min-h-0 md:gap-2.5',
                 isActive
                   ? 'bg-brand-50 font-medium text-brand-700'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',

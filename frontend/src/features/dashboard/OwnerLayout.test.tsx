@@ -135,13 +135,15 @@ describe('OwnerLayout — workspace sidebar visibility', () => {
     // "Dashboard") is used because the workspace sub-nav has its own,
     // separate "Dashboard" tab with the same accessible name.
     const propertiesLink = screen.getByRole('link', { name: 'Properties' })
-    expect(propertiesLink).not.toHaveTextContent('Properties')
+    // Still in the DOM for the phone tab bar; hidden from `md` up only.
+    expect(screen.getByText('Properties')).toHaveClass('md:hidden')
 
     await user.hover(propertiesLink)
     expect(propertiesLink).toHaveTextContent('Properties')
 
     await user.unhover(propertiesLink)
-    expect(propertiesLink).not.toHaveTextContent('Properties')
+    // Still in the DOM for the phone tab bar; hidden from `md` up only.
+    expect(screen.getByText('Properties')).toHaveClass('md:hidden')
   })
 
   it('stays clickable while collapsed, without requiring a hover first', async () => {

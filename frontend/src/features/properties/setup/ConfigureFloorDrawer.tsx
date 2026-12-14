@@ -200,9 +200,9 @@ export function ConfigureFloorDrawer({
           : `${existingRooms.length} room(s) so far`
       }
       footer={
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <StageIndicator stage={stage} queue={queue} current={roomNumber} />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             {stage === 'count' ? (
               <>
                 <Button

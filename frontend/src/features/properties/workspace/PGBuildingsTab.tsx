@@ -63,7 +63,7 @@ export default function PGBuildingsTab() {
       {showForm ? (
         <Card className="mb-5">
           <form
-            className="grid gap-4 sm:grid-cols-3"
+            className="grid grid-cols-3 gap-2 md:gap-4"
             onSubmit={async (event) => {
               event.preventDefault()
               if (!name.trim()) return
@@ -171,8 +171,8 @@ export default function PGBuildingsTab() {
                     No floors yet — set a floor count above.
                   </p>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                  <div className="md:overflow-x-auto">
+                    <table className="table-stack w-full text-sm">
                       <thead>
                         <tr className="border-b border-slate-200 text-left text-xs tracking-wide text-slate-500 uppercase">
                           <th className="py-2 pr-3">Floor</th>
@@ -189,22 +189,22 @@ export default function PGBuildingsTab() {
                             key={floor.id}
                             className="border-b border-slate-100 last:border-0"
                           >
-                            <td className="py-2.5 pr-3 font-medium text-slate-800">
+                            <td data-label="Floor" className="py-2.5 pr-3 font-medium text-slate-800">
                               {floor.floor_label}
                             </td>
-                            <td className="py-2.5 pr-3">
+                            <td data-label="Status" className="py-2.5 pr-3">
                               {floor.room_count > 0 ? (
                                 <Badge tone="green">Configured</Badge>
                               ) : (
                                 <Badge tone="amber">Not configured</Badge>
                               )}
                             </td>
-                            <td className="py-2.5 pr-3 text-right">{floor.room_count}</td>
-                            <td className="py-2.5 pr-3 text-right">{floor.bed_count}</td>
-                            <td className="py-2.5 pr-3 text-right">
+                            <td data-label="Rooms" className="py-2.5 pr-3 text-right">{floor.room_count}</td>
+                            <td data-label="Beds" className="py-2.5 pr-3 text-right">{floor.bed_count}</td>
+                            <td data-label="Occupancy" className="py-2.5 pr-3 text-right">
                               {occupancyPercent(floor.occupied_beds, floor.bed_count)}
                             </td>
-                            <td className="py-2.5 text-right">
+                            <td data-label="Action" className="py-2.5 text-right">
                               <button
                                 type="button"
                                 onClick={() => navigate(`../rooms?floor=${floor.id}`)}

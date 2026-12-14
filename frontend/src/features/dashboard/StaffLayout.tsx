@@ -55,7 +55,7 @@ export function StaffDashboardPage() {
         />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
             <MetricCard label="Assigned properties" value={assigned.length} />
             <MetricCard label="Open complaints" value="—" tone="muted" note="Phase 4" />
             <MetricCard label="Today's tasks" value="—" tone="muted" note="Phase 4" />

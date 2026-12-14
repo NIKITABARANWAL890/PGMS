@@ -69,7 +69,7 @@ export default function PGBedsTab() {
   return (
     <>
       <div className="mb-5 flex flex-wrap gap-3">
-        <div className="w-56">
+        <div className="w-full sm:w-56">
           <Field label="Select floor">
             <Select
               value={activeFloorId}
@@ -86,7 +86,7 @@ export default function PGBedsTab() {
             </Select>
           </Field>
         </div>
-        <div className="w-56">
+        <div className="w-full sm:w-56">
           <Field label="Select room">
             <Select
               value={activeRoomId}
@@ -120,7 +120,7 @@ export default function PGBedsTab() {
         />
       ) : (
         <>
-          <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mb-5 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
             <MetricCard label="Total beds" value={room.beds.length} />
             <MetricCard label="Occupied" value={room.occupied_beds} tone="positive" />
             <MetricCard label="Available" value={room.vacant_beds} tone="warning" />
@@ -155,8 +155,8 @@ export default function PGBedsTab() {
           ) : null}
 
           <Card>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <div className="md:overflow-x-auto">
+              <table className="table-stack w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-xs tracking-wide text-slate-500 uppercase">
                     <th className="py-2 pr-3">Bed label</th>
@@ -169,19 +169,19 @@ export default function PGBedsTab() {
                 <tbody>
                   {room.beds.map((bed) => (
                     <tr key={bed.id} className="border-b border-slate-100 last:border-0">
-                      <td className="py-2.5 pr-3 font-medium text-slate-800">
+                      <td data-label="Bed" className="py-2.5 pr-3 font-medium text-slate-800">
                         {bed.bed_label}
                       </td>
-                      <td className="py-2.5 pr-3">
+                      <td data-label="Status" className="py-2.5 pr-3">
                         <Badge tone={BED_TONE[bed.status]}>{bed.status}</Badge>
                       </td>
                       {/* Guide 9 lists a tenant column. Tenants are Phase 2, so
                           this says so rather than showing a misleading blank. */}
-                      <td className="py-2.5 pr-3 text-slate-400">Phase 2</td>
-                      <td className="py-2.5 pr-3 text-right">
+                      <td data-label="Tenant" className="py-2.5 pr-3 text-slate-400">Phase 2</td>
+                      <td data-label="Rent" className="py-2.5 pr-3 text-right">
                         {formatRupees(bed.monthly_rent)}
                       </td>
-                      <td className="py-2.5 text-right">
+                      <td data-label="Action" className="py-2.5 text-right">
                         {bed.status === 'occupied' ? (
                           <span className="text-xs text-slate-400">—</span>
                         ) : (

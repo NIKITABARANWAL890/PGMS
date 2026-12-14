@@ -29,6 +29,10 @@ body,
   height: 100%;
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
   @apply text-slate-800 antialiased;
   /* A faint brand-tinted wash instead of flat gray — the two radial washes
@@ -59,6 +63,48 @@ summary,
 input[type='checkbox'],
 input[type='radio'] {
   cursor: pointer;
+}
+
+/* On phones a table becomes one card per row, each cell labelled from its
+   `data-label`; from `md` up it is an ordinary table again. */
+@media (width < 48rem) {
+  .table-stack,
+  .table-stack tbody,
+  .table-stack tr,
+  .table-stack td {
+    display: block;
+    width: 100%;
+  }
+
+  .table-stack thead {
+    display: none;
+  }
+
+  .table-stack tr {
+    padding-block: 0.5rem;
+  }
+
+  .table-stack td[data-label] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.375rem 0.25rem;
+    text-align: right;
+  }
+
+  .table-stack td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-slate-500);
+    text-align: left;
+  }
+
+  .table-stack td:not([data-label]) {
+    padding-inline: 1rem;
+  }
 }
 
 /* Tabular figures everywhere a number is compared against another number —

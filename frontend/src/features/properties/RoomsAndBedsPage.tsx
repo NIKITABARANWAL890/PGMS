@@ -77,7 +77,7 @@ export default function RoomsAndBedsPage({ canManage }: { canManage: boolean }) 
         description="Bed is the inventory unit — occupancy is read from bed status."
         action={
           <Select
-            className="w-56"
+            className="w-full sm:w-56"
             value={activePgId ?? ''}
             onChange={(event) => dispatch(pgSelected(event.target.value))}
           >
@@ -96,7 +96,7 @@ export default function RoomsAndBedsPage({ canManage }: { canManage: boolean }) 
         <EmptyState title="Could not load this property" />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
             <MetricCard label="Total beds" value={data.total_beds} />
             <MetricCard
               label="Occupied"

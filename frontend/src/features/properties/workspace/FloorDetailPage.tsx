@@ -109,7 +109,7 @@ export default function FloorDetailPage() {
         </div>
       </div>
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         <MetricCard label="Rooms" value={rooms.length} />
         <MetricCard label="Total beds" value={beds.length} />
         <MetricCard label="Occupied" value={occupied} tone="positive" />

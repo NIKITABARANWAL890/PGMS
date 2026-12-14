@@ -43,8 +43,8 @@ export default function PGStaffTab() {
         />
       ) : (
         <Card>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="md:overflow-x-auto">
+            <table className="table-stack w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-left text-xs tracking-wide text-slate-500 uppercase">
                   <th className="py-2 pr-3">Staff name</th>
@@ -59,19 +59,19 @@ export default function PGStaffTab() {
                   const others = member.assigned_pgs.filter((a) => a.id !== pg.id)
                   return (
                     <tr key={member.id} className="border-b border-slate-100 last:border-0">
-                      <td className="py-2.5 pr-3 font-medium text-slate-800">
+                      <td data-label="Name" className="py-2.5 pr-3 font-medium text-slate-800">
                         {member.full_name}
                       </td>
-                      <td className="py-2.5 pr-3 text-slate-600">
+                      <td data-label="Role" className="py-2.5 pr-3 text-slate-600">
                         {member.staff_title ?? 'Staff'}
                       </td>
-                      <td className="py-2.5 pr-3 text-slate-600">{member.phone}</td>
-                      <td className="py-2.5 pr-3 text-slate-500">
+                      <td data-label="Phone" className="py-2.5 pr-3 text-slate-600">{member.phone}</td>
+                      <td data-label="Other PGs" className="py-2.5 pr-3 text-slate-500">
                         {others.length === 0
                           ? '—'
                           : others.map((a) => a.name).join(', ')}
                       </td>
-                      <td className="py-2.5">
+                      <td data-label="Status" className="py-2.5">
                         <Badge tone={member.is_active ? 'green' : 'slate'}>
                           {member.is_active ? 'Active' : 'Inactive'}
                         </Badge>

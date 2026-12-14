@@ -63,9 +63,9 @@ export function Drawer({
   if (!open) return null
 
   const widthClass = {
-    md: 'max-w-md',
-    lg: 'max-w-2xl',
-    xl: 'max-w-4xl',
+    md: 'md:max-w-md',
+    lg: 'md:max-w-2xl',
+    xl: 'md:max-w-4xl',
   }[width]
 
   return (
@@ -85,7 +85,7 @@ export function Drawer({
         tabIndex={-1}
         className={`animate-drawer-in relative flex h-full w-full ${widthClass} flex-col bg-white shadow-2xl outline-none`}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
+        <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-4 py-3 md:px-6 md:py-4">
           <div>
             <h2 className="text-base font-semibold text-slate-900">{title}</h2>
             {description ? (
@@ -96,7 +96,7 @@ export function Drawer({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-2.5 text-slate-400 md:p-1.5 transition-colors hover:bg-slate-100 hover:text-slate-600"
           >
             <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor">
               <path strokeWidth="1.6" strokeLinecap="round" d="M5 5l10 10M15 5L5 15" />
@@ -104,10 +104,10 @@ export function Drawer({
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 md:px-6 md:py-5">{children}</div>
 
         {footer ? (
-          <footer className="border-t border-slate-200 bg-slate-50/80 px-6 py-4">
+          <footer className="border-t border-slate-200 bg-slate-50/80 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6 md:py-4">
             {footer}
           </footer>
         ) : null}

@@ -23,8 +23,8 @@ interface DataTableProps<T> {
  */
 export function DataTable<T>({ columns, rows, rowKey, emptyMessage }: DataTableProps<T>) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-      <table className="min-w-full divide-y divide-slate-200 text-sm">
+    <div className="rounded-xl border border-slate-200 bg-white shadow-sm md:overflow-x-auto">
+      <table className="table-stack min-w-full divide-y divide-slate-200 text-sm">
         <thead className="bg-slate-50">
           <tr>
             {columns.map((column) => (
@@ -54,6 +54,7 @@ export function DataTable<T>({ columns, rows, rowKey, emptyMessage }: DataTableP
                 {columns.map((column) => (
                   <td
                     key={column.header}
+                    data-label={column.header}
                     className={`px-4 py-3 text-${column.align ?? 'left'} text-slate-700`}
                   >
                     {column.cell(row)}
