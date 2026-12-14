@@ -1,6 +1,7 @@
 """Application settings, loaded from environment / .env."""
 
 from functools import lru_cache
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -33,13 +34,22 @@ class Settings(BaseSettings):
         thing to do, so normalize it here instead of documenting yet another
         manual edit step that's easy to forget under deploy-day pressure.
         """
-        if value.startswith("postgresql+asyncpg://"):
+        for prefix in ("postgresql://", "postgres://"):
+            if value.startswith(prefix):
+                value = "postgresql+asyncpg://" + value[len(prefix) :]
+                break
+
+        # Neon and similar hosts append libpq options that asyncpg rejects:
+        # it spells `sslmode` as `ssl` and has no `channel_binding` at all.
+        parts = urlsplit(value)
+        if not parts.query:
             return value
-        if value.startswith("postgresql://"):
-            return "postgresql+asyncpg://" + value[len("postgresql://") :]
-        if value.startswith("postgres://"):
-            return "postgresql+asyncpg://" + value[len("postgres://") :]
-        return value
+        query = [
+            ("ssl" if key == "sslmode" else key, val)
+            for key, val in parse_qsl(parts.query)
+            if key != "channel_binding"
+        ]
+        return urlunsplit(parts._replace(query=urlencode(query)))
 
     # --- Auth ---------------------------------------------------------
     # Override in .env for anything other than local development.
@@ -55,7 +65,8 @@ class Settings(BaseSettings):
     @property
     def sync_database_url(self) -> str:
         """The same database, via psycopg — used by Alembic."""
-        return self.database_url.replace("+asyncpg", "+psycopg")
+        url = self.database_url.replace("+asyncpg", "+psycopg")
+        return url.replace("?ssl=", "?sslmode=").replace("&ssl=", "&sslmode=")
 
     @property
     def cors_origin_list(self) -> list[str]:

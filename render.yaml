@@ -24,25 +24,12 @@ services:
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: pgms-db
-          property: connectionString
+        # Pasted into the Render dashboard, never committed. The database is
+        # hosted on Neon because Render's free Postgres expires after 30 days.
+        sync: false
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: CORS_ORIGINS
         value: https://pgms-beta.vercel.app
       - key: PYTHON_VERSION
         value: 3.12.7
-
-databases:
-  # Same region as pgms-api above, deliberately — Render's internal hostname
-  # (the one `fromDatabase` hands the API, looking like `dpg-xxxx-a` with no
-  # domain suffix) only resolves between services in the same region. Put
-  # this in a different region from the API and the connection fails with
-  # "failed to resolve host ... Name or service not known", which is exactly
-  # what an unmatched pair here produces.
-  - name: pgms-db
-    plan: free
-    region: singapore
-    databaseName: pgms
-    user: pgms

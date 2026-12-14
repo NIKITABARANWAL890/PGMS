@@ -172,33 +172,28 @@ It exits non-zero on any difference.
 
 ## Deploying it
 
-Matches Section 8 of `Product_plan.md`: frontend on Vercel, backend + database
-on Render. Both have a free tier, which is the point for a resume link.
+Frontend on Vercel, API on Render, database on Neon. All three have a free
+tier. (Render's own free Postgres expires after 30 days, so it isn't used.)
 
-### 1. Backend + database — Render
+### 1. Database — Neon
 
-A `render.yaml` at the repo root describes both pieces, so Render builds them
-from one click instead of two separate dashboard setups:
+1. [neon.com](https://neon.com) → sign up → **New project**, region
+   **Singapore**, to sit next to the API.
+2. **Connect** → turn **Connection pooling** off → copy the connection string.
+   Paste it unchanged; the backend adapts it for its drivers.
 
-1. Push this repo to GitHub if it isn't already there.
-2. [render.com](https://render.com) → sign in with GitHub → **New** → **Blueprint**.
-3. Pick this repo. Render reads `render.yaml` and shows two resources: the
-   `pgms-api` web service and the `pgms-db` Postgres database.
-4. **Apply.** Render builds the API, generates a real `JWT_SECRET_KEY` for
-   you, wires the database's connection string in automatically, and runs
-   `alembic upgrade head` before every start — a brand-new database ends up
-   fully migrated with no manual step.
-5. Once it's live, copy the API's URL (`https://pgms-api-xxxx.onrender.com`).
+### 1b. API — Render
 
-`render.yaml` points at the `feature_login` branch, since that's where this
-work actually lives. Switch it to `main` in the Render dashboard (**Settings
-→ Build & Deploy → Branch**) once that branch is merged — no redeploy of the
-blueprint file itself needed.
+1. [render.com](https://render.com) → **New** → **Blueprint** → pick this repo.
+   For an existing `pgms-api` service, open its **Environment** tab instead.
+2. Set `DATABASE_URL` to the Neon string and save. Render redeploys, and
+   `alembic upgrade head` builds the tables before the server starts.
 
-**Free tier note:** the API sleeps after ~15 minutes with no traffic. The
-first request after that takes about 50 seconds to wake it back up; every
-request after is normal speed. Fine for a resume link — not something to
-paper over with a workaround.
+`render.yaml` points at the `feature_login` branch. Switch it in the Render
+dashboard once that branch is merged.
+
+**Free tier note:** the API sleeps after about 15 minutes without traffic, so
+the first request after that is slow.
 
 ### 2. Frontend — Vercel
 
