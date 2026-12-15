@@ -418,7 +418,14 @@ async def update_bed(
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
             "A bed becomes occupied by assigning a tenant to it, not by setting "
-            "its status directly. Tenant assignment arrives in Phase 2.",
+            "its status directly.",
+        )
+    # Setting an occupied bed to vacant here would leave a tenant in a bed the
+    # app shows as empty. Moving them out or to another bed is the way.
+    if "status" in data and data["status"] != bed.status and bed.status == BedStatus.OCCUPIED:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This bed is occupied. Move the tenant to another bed before changing its status.",
         )
 
     if "bed_label" in data and data["bed_label"] != bed.bed_label:
@@ -506,7 +513,7 @@ async def update_bed_status(
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
             "A bed becomes occupied by assigning a tenant to it, not by setting "
-            "its status directly. Tenant assignment arrives in Phase 2.",
+            "its status directly.",
         )
     if bed.status == BedStatus.OCCUPIED:
         raise HTTPException(

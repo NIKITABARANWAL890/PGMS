@@ -37,7 +37,7 @@ export default function LoginPage() {
   return (
     <AuthLayout
       title="Sign in"
-      subtitle="Owners, managers and staff all sign in here."
+      subtitle="Owners, staff and tenants all sign in here."
       footer={
         <p className="text-sm text-slate-600">
           New owner?{' '}

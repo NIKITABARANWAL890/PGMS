@@ -33,7 +33,7 @@ const NAV: WorkspaceNavItem[] = [
   { label: 'Buildings & Floors', to: 'buildings', icon: <IconLayers /> },
   { label: 'Rooms', to: 'rooms', icon: <IconDoor />, alsoActiveFor: ['floors'] },
   { label: 'Beds', to: 'beds', icon: <IconBed /> },
-  { label: 'Tenants', to: 'tenants', icon: <IconUsers />, phase: 2 },
+  { label: 'Tenants', to: 'tenants', icon: <IconUsers /> },
   { label: 'Staff', to: 'staff', icon: <IconUsers /> },
   { label: 'Documents', to: 'documents', icon: <IconFolder />, phase: 6 },
   { label: 'Activity', to: 'activity', icon: <IconActivity />, phase: 6 },

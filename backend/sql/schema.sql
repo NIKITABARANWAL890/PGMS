@@ -194,12 +194,19 @@ CREATE TABLE tenants (
     status              tenant_status NOT NULL DEFAULT 'lead_booked',
     move_in_date        DATE,
     created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT tenants_monthly_rent_check CHECK (monthly_rent >= 0),
+    CONSTRAINT tenants_security_deposit_check CHECK (security_deposit >= 0)
 );
 
 CREATE INDEX idx_tenants_pg ON tenants(pg_id);
-CREATE INDEX idx_tenants_bed ON tenants(bed_id);
 CREATE INDEX idx_tenants_status ON tenants(status);
+-- Phase 2 review: "one tenant per bed" is enforced by the database itself, not
+-- only by the assignment code, so two simultaneous requests cannot both win.
+CREATE UNIQUE INDEX uq_tenants_bed ON tenants(bed_id) WHERE bed_id IS NOT NULL;
+-- The same person entered twice in one PG. Exited tenants are excluded so
+-- someone who left can return later.
+CREATE UNIQUE INDEX uq_tenants_pg_phone ON tenants(pg_id, phone) WHERE status <> 'exited';
 
 CREATE TYPE document_type AS ENUM ('aadhaar', 'pan', 'student_id', 'other');
 CREATE TYPE verification_status AS ENUM ('pending', 'verified', 'rejected');
@@ -208,7 +215,12 @@ CREATE TABLE tenant_documents (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id           UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
     document_type       document_type NOT NULL,
-    file_url            VARCHAR(500) NOT NULL,
+    -- Phase 2 review: the file lives in the database (Render's disk is wiped on
+    -- every deploy), so file_url is replaced by the file's own bytes + facts.
+    filename            VARCHAR(255) NOT NULL,
+    content_type        VARCHAR(100) NOT NULL,
+    size_bytes          INTEGER NOT NULL,
+    content             BYTEA NOT NULL,
     verification_status verification_status NOT NULL DEFAULT 'pending',
     uploaded_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
     verified_at          TIMESTAMPTZ,

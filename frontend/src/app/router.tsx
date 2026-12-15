@@ -17,9 +17,13 @@ import PGDashboardTab from '@/features/properties/workspace/PGDashboardTab'
 import PGDetailsTab from '@/features/properties/workspace/PGDetailsTab'
 import PGRoomsTab from '@/features/properties/workspace/PGRoomsTab'
 import PGStaffTab from '@/features/properties/workspace/PGStaffTab'
+import PGTenantsTab from '@/features/properties/workspace/PGTenantsTab'
 import PGWorkspaceLayout from '@/features/properties/workspace/PGWorkspaceLayout'
 import RoomsAndBedsPage from '@/features/properties/RoomsAndBedsPage'
 import StaffPage from '@/features/staff/StaffPage'
+import StaffTenantsPage from '@/features/tenants/StaffTenantsPage'
+import TenantLayout, { TenantDocumentsPage, TenantHomePage } from '@/features/tenants/TenantArea'
+import TenantDetailPage from '@/features/tenants/TenantDetailPage'
 import { useAppSelector } from '@/hooks/redux'
 
 /**
@@ -61,6 +65,22 @@ export function AppRouter() {
         <Route element={<StaffLayout />}>
           <Route index element={<StaffDashboardPage />} />
           <Route path="/rooms-and-beds" element={<RoomsAndBedsPage canManage={false} />} />
+          <Route path="/tenants" element={<StaffTenantsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    )
+  }
+
+  // A tenant gets their own small shell. Falling through to the owner screens
+  // would show them pages the API refuses anyway, just with errors on top.
+  if (user.role === 'tenant') {
+    return (
+      <Routes>
+        <Route element={<TenantLayout />}>
+          <Route index element={<TenantHomePage />} />
+          <Route path="/documents" element={<TenantDocumentsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -83,6 +103,8 @@ export function AppRouter() {
           <Route path="rooms" element={<PGRoomsTab />} />
           <Route path="beds" element={<PGBedsTab />} />
           <Route path="staff" element={<PGStaffTab />} />
+          <Route path="tenants" element={<PGTenantsTab />} />
+          <Route path="tenants/:tenantId" element={<TenantDetailPage />} />
         </Route>
         {/* One floor, with its rooms and beds inline. A sibling of the
             workspace route rather than nested under it: PGWorkspaceLayout
@@ -93,6 +115,7 @@ export function AppRouter() {
             route element handled it. */}
         <Route path="/properties/:pgId/floors/:floorId" element={<FloorDetailPage />} />
         <Route path="/rooms-and-beds" element={<RoomsAndBedsPage canManage />} />
+        <Route path="/tenants" element={<StaffTenantsPage owner />} />
         <Route path="/staff" element={<StaffPage />} />
         <Route path="/profile" element={<ProfilePage />} />
       </Route>

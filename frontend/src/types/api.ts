@@ -1,8 +1,8 @@
 /**
  * Shapes returned by the Phase 1 API.
  *
- * Only Phase 1 resources appear here. Tenants, bills, complaints and move-outs
- * arrive in Phases 2-6 and are deliberately absent rather than stubbed.
+ * Phases 1-2 only: properties, staff and tenants. Bills, complaints and
+ * move-outs arrive in Phases 3-6 and are deliberately absent rather than stubbed.
  */
 
 export type UserRole = 'owner' | 'staff' | 'tenant'
@@ -138,4 +138,63 @@ export interface StaffMember {
 export interface StaffCreated extends StaffMember {
   /** Shown once, immediately after creation. Never retrievable again. */
   temporary_password: string
+}
+
+export type TenantStatus =
+  | 'lead_booked'
+  | 'move_in'
+  | 'active'
+  | 'notice_given'
+  | 'move_out'
+  | 'settled'
+  | 'exited'
+
+export interface BedLocation {
+  bed_id: string
+  bed_label: string
+  room_id: string
+  room_number: string
+  floor_label: string
+  building_name: string
+}
+
+export interface Tenant {
+  id: string
+  pg_id: string
+  pg_name: string
+  full_name: string
+  phone: string
+  email: string | null
+  date_of_birth: string | null
+  emergency_contact_name: string | null
+  emergency_contact_phone: string | null
+  monthly_rent: string
+  security_deposit: string
+  status: TenantStatus
+  move_in_date: string | null
+  has_login: boolean
+  bed: BedLocation | null
+  created_at: string
+}
+
+export interface TenantLogin {
+  email: string
+  /** Shown once. Stored only hashed, never retrievable again. */
+  temporary_password: string
+  created: boolean
+}
+
+export type DocumentType = 'aadhaar' | 'pan' | 'student_id' | 'other'
+export type VerificationStatus = 'pending' | 'verified' | 'rejected'
+
+export interface TenantDocument {
+  id: string
+  tenant_id: string
+  document_type: DocumentType
+  filename: string
+  content_type: string
+  size_bytes: number
+  verification_status: VerificationStatus
+  uploaded_at: string
+  verified_at: string | null
 }

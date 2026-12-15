@@ -23,7 +23,7 @@ const OWNER_NAV: NavItem[] = [
   { label: 'Dashboard', to: '/', icon: <IconDashboard /> },
   { label: 'Properties', to: '/properties', icon: <IconBuilding /> },
   { label: 'Staff', to: '/staff', icon: <IconUsers /> },
-  { label: 'Tenants', to: '/tenants', icon: <IconUsers />, comingSoon: true },
+  { label: 'Tenants', to: '/tenants', icon: <IconUsers /> },
   { label: 'Bills & Payments', to: '/billing', icon: <IconReceipt />, comingSoon: true },
   { label: 'Complaints', to: '/complaints', icon: <IconMessage />, comingSoon: true },
   { label: 'Reports', to: '/reports', icon: <IconChart />, comingSoon: true },

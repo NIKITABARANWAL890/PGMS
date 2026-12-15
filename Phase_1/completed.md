@@ -133,7 +133,7 @@ rules to exist first:
 
 | Not yet built | Arrives in |
 |---|---|
-| Tenants, tenant documents, assigning someone to a bed | Phase 2 |
+| Tenants, tenant documents, assigning someone to a bed | Phase 2 (now built, see `Phase_2/completed.md`) |
 | Invoices, rent payments, security deposits | Phase 3 |
 | Complaints and their status flow | Phase 4 |
 | Move-out notices, inspections, settlements | Phase 5 |

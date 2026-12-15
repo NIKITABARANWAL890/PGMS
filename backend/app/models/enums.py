@@ -45,3 +45,29 @@ class BedStatus(str, enum.Enum):
 def enum_values(enum_cls: type[enum.Enum]) -> list[str]:
     """For SQLAlchemy's values_callable, so Postgres stores 'owner', not 'OWNER'."""
     return [member.value for member in enum_cls]
+
+
+class TenantStatus(str, enum.Enum):
+    """The tenant lifecycle. Phase 2 only moves a tenant through the first
+    three; the rest are driven by Phase 5's notice and settlement flows."""
+
+    LEAD_BOOKED = "lead_booked"
+    MOVE_IN = "move_in"
+    ACTIVE = "active"
+    NOTICE_GIVEN = "notice_given"
+    MOVE_OUT = "move_out"
+    SETTLED = "settled"
+    EXITED = "exited"
+
+
+class DocumentType(str, enum.Enum):
+    AADHAAR = "aadhaar"
+    PAN = "pan"
+    STUDENT_ID = "student_id"
+    OTHER = "other"
+
+
+class VerificationStatus(str, enum.Enum):
+    PENDING = "pending"
+    VERIFIED = "verified"
+    REJECTED = "rejected"

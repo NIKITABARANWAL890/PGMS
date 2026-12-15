@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import {
   Badge,
@@ -12,6 +13,8 @@ import {
   Spinner,
 } from '@/components/ui'
 import type { BedStatus } from '@/types/api'
+import { AssignToBedDrawer } from '@/features/tenants/AssignToBedDrawer'
+import { useListTenantsQuery } from '@/features/tenants/tenantsApi'
 import { apiErrorMessage, formatRupees } from '@/utils/format'
 
 import {
@@ -40,6 +43,8 @@ export default function PGBedsTab() {
   const [generateBeds, { isLoading: generating, error: generateError }] =
     useGenerateBedsMutation()
 
+  const { data: tenants = [] } = useListTenantsQuery({ pgId: pg.id })
+  const [assigning, setAssigning] = useState<{ id: string; name: string } | null>(null)
   const [floorId, setFloorId] = useState('')
   const [roomId, setRoomId] = useState('')
 
@@ -175,9 +180,18 @@ export default function PGBedsTab() {
                       <td data-label="Status" className="py-2.5 pr-3">
                         <Badge tone={BED_TONE[bed.status]}>{bed.status}</Badge>
                       </td>
-                      {/* Guide 9 lists a tenant column. Tenants are Phase 2, so
-                          this says so rather than showing a misleading blank. */}
-                      <td data-label="Tenant" className="py-2.5 pr-3 text-slate-400">Phase 2</td>
+                      <td data-label="Tenant" className="py-2.5 pr-3">
+                        {(() => {
+                          const tenant = tenants.find((t) => t.bed?.bed_id === bed.id)
+                          return tenant ? (
+                            <Link to={`../tenants/${tenant.id}`} className="font-medium text-brand-600 hover:underline">
+                              {tenant.full_name}
+                            </Link>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )
+                        })()}
+                      </td>
                       <td data-label="Rent" className="py-2.5 pr-3 text-right">
                         {formatRupees(bed.monthly_rent)}
                       </td>
@@ -185,6 +199,18 @@ export default function PGBedsTab() {
                         {bed.status === 'occupied' ? (
                           <span className="text-xs text-slate-400">—</span>
                         ) : (
+                          <div className="flex flex-wrap justify-end gap-x-4 gap-y-1">
+                          {bed.status === 'vacant' ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setAssigning({ id: bed.id, name: `Room ${room.room_number} · ${bed.bed_label}` })
+                              }
+                              className="text-sm font-medium text-brand-600 hover:underline"
+                            >
+                              Assign tenant
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             onClick={() =>
@@ -201,6 +227,7 @@ export default function PGBedsTab() {
                               ? 'Mark available'
                               : 'Mark maintenance'}
                           </button>
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -216,6 +243,15 @@ export default function PGBedsTab() {
           </Card>
         </>
       )}
+
+      {assigning ? (
+        <AssignToBedDrawer
+          pgId={pg.id}
+          bedId={assigning.id}
+          bedName={assigning.name}
+          onClose={() => setAssigning(null)}
+        />
+      ) : null}
     </>
   )
 }

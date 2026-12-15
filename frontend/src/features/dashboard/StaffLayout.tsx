@@ -20,7 +20,7 @@ const STAFF_NAV: NavItem[] = [
   { label: 'Rooms & Beds', to: '/rooms-and-beds', icon: <IconBed /> },
   { label: 'Complaints', to: '/complaints', icon: <IconMessage />, comingSoon: true },
   { label: 'Maintenance Tasks', to: '/tasks', icon: <IconSettings />, comingSoon: true },
-  { label: 'Tenants', to: '/tenants', icon: <IconUsers />, comingSoon: true },
+  { label: 'Tenants', to: '/tenants', icon: <IconUsers /> },
   { label: 'Move-outs', to: '/moveouts', icon: <IconUsers />, comingSoon: true },
   { label: 'Notices', to: '/notices', icon: <IconBell />, comingSoon: true },
 ]

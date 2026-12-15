@@ -12,6 +12,7 @@ from app.api.deps import AccessiblePG, CurrentUser, DbSession, RequireOwner
 from app.models.enums import BedStatus
 from app.models.property import PG, Bed, Building, Floor, Room
 from app.models.property import Floor as FloorModel
+from app.models.tenant import Tenant
 from app.schemas.property import (
     BedOut,
     BuildingCreate,
@@ -349,6 +350,14 @@ async def delete_pg(pg: AccessiblePG, owner: RequireOwner, db: DbSession) -> Non
             status.HTTP_409_CONFLICT,
             f"{pg.name} still has {occupied} occupied bed(s). Move those tenants out "
             "before deleting the property.",
+        )
+
+    tenants = await db.scalar(select(func.count(Tenant.id)).where(Tenant.pg_id == pg.id))
+    if tenants:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"{pg.name} still has {tenants} tenant record(s). Their history is needed "
+            "for billing and move-outs, so a property with tenants cannot be deleted.",
         )
 
     await db.delete(pg)
