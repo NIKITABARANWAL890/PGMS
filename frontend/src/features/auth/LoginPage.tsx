@@ -5,6 +5,7 @@ import * as yup from 'yup'
 
 import { Button, ErrorNote, Field, TextInput } from '@/components/ui'
 import { useAppSelector } from '@/hooks/redux'
+import { InstallApp } from '@/pwa/InstallApp'
 import { apiErrorMessage } from '@/utils/format'
 
 import { useLoginMutation } from './authApi'
@@ -39,12 +40,17 @@ export default function LoginPage() {
       title="Sign in"
       subtitle="Owners, staff and tenants all sign in here."
       footer={
-        <p className="text-sm text-slate-600">
-          New owner?{' '}
-          <Link to="/register" className="font-medium text-brand-600 hover:underline">
-            Create an owner account
-          </Link>
-        </p>
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">
+            New owner?{' '}
+            <Link to="/register" className="font-medium text-brand-600 hover:underline">
+              Create an owner account
+            </Link>
+          </p>
+          <div className="text-left">
+            <InstallApp />
+          </div>
+        </div>
       }
     >
       <form onSubmit={onSubmit} className="space-y-4" noValidate>

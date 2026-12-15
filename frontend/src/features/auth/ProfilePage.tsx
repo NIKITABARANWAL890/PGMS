@@ -8,6 +8,7 @@ import { Avatar, PageHeader } from '@/components/ui/AppShell'
 import { IconCamera } from '@/components/ui/icons'
 import { useAvatar } from '@/hooks/useAvatar'
 import { useAppSelector } from '@/hooks/redux'
+import { InstallApp } from '@/pwa/InstallApp'
 import { apiErrorMessage } from '@/utils/format'
 import { clearAvatar, readImageFile, setAvatar } from '@/utils/avatar'
 
@@ -52,6 +53,10 @@ export default function ProfilePage() {
         description="Your account details and password."
         breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Profile' }]}
       />
+
+      <div className="mb-4 empty:hidden">
+        <InstallApp />
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <ProfileDetailsCard key={user?.id} />
