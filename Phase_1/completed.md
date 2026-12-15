@@ -44,9 +44,15 @@ property.
 - **Rooms are numbered for you.** Configuring Floor 2 offers "201, 202, 203…"
   automatically — you can rename any of them, but you never have to invent the
   numbering scheme yourself.
-- **Beds inherit the room's rent** unless you give one a different number, and
-  a whole room's worth of beds ("Bed A, Bed B, Bed C…") can be created in one
-  click instead of one at a time.
+- **Beds are created with the room** ("Bed A, Bed B, Bed C…") and inherit its
+  rent unless you give one a different number. There is no separate bed step.
+- **Save all rooms at once.** Fill in type, beds and rent one time and save
+  every room on the floor together — 10 identical rooms take 4 taps. Saving
+  room by room is still available for rooms that differ.
+- **Rooms can be edited afterwards** (number, type, beds, rent, description)
+  from the floor page. A new room rent carries over to its beds, except beds
+  that were given their own rent. To lower a room's bed count, remove the extra
+  beds first.
 - Every one of these — building, floor, room, bed — can also be **deleted**,
   again blocked only if a bed involved is occupied.
 - A dedicated page for each floor shows every room on it with its beds inline,
@@ -97,6 +103,27 @@ Once a PG has some structure, opening it gives it its own dedicated space:
   competing for space with that property's own menu) — hover it to see the
   full labels again, or just click an icon straight away.
 
+## 8. On a phone
+
+The app is built phone-first and scales up to tablet and desktop.
+
+- A bottom tab bar replaces the sidebar on phones; inside a property, its
+  sections become a swipeable row of tabs.
+- Tables turn into one labelled card per row, and slide-out panels fill the
+  screen.
+- Buttons and fields are sized for touch, and typing in a field no longer makes
+  iPhones zoom in.
+- It can be added to a phone's home screen, with its own name and icon.
+- Unfinished sections ("soon") are hidden on phones.
+
+## 9. Where it runs
+
+- Frontend on Vercel, API on Render, database on Neon (free Postgres). Render's
+  own free database expires after 30 days, so `render.yaml` no longer creates
+  one; the API reads `DATABASE_URL`, set in the Render dashboard.
+- On Render's free plan the API sleeps after about 15 minutes idle, so the
+  first request afterwards is slow.
+
 ---
 
 ## What's deliberately not here yet
@@ -120,7 +147,7 @@ API actively refuses to set it early rather than letting the number lie.
 
 ## The numbers, if you want proof rather than a summary
 
-- **49** backend tests passing, **40** frontend tests passing.
+- **55** backend tests passing, **41** frontend tests passing.
 - **28** API endpoints, checked to contain zero tenant/billing/complaint code —
   confirming Phase 1 hasn't quietly absorbed later phases' work.
 - The database migration matches the reference schema exactly, column for
