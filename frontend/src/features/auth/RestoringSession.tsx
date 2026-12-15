@@ -44,7 +44,7 @@ export function RestoringSession({
         </>
       ) : (
         <>
-          <Spinner label="Restoring your session" />
+          <Spinner label="Restoring your session" hint={false} />
           {slow ? (
             <p className="max-w-xs text-sm text-slate-600">
               Waking up the server. This can take up to a minute after it has been idle, and only

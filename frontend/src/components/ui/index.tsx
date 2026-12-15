@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -182,14 +183,30 @@ export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
 
 // ------------------------------------------------------------------ states
 
-export function Spinner({ label = 'Loading' }: { label?: string }) {
+export function Spinner({ label = 'Loading', hint = true }: { label?: string; hint?: boolean }) {
+  // On the free hosting plan the server sleeps when idle and the first request
+  // can take up to a minute. A spinner that long looks broken, so say why.
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!hint) return
+    const timer = setTimeout(() => setSlow(true), 5000)
+    return () => clearTimeout(timer)
+  }, [hint])
+
   return (
-    <div className="flex items-center gap-2 p-6 text-sm text-slate-500">
-      <span
-        aria-hidden
-        className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-brand-600"
-      />
-      {label}…
+    <div className="p-6 text-sm text-slate-500">
+      <div className="flex items-center gap-2">
+        <span
+          aria-hidden
+          className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-brand-600"
+        />
+        {label}…
+      </div>
+      {slow ? (
+        <p className="mt-2 max-w-xs text-xs text-slate-500">
+          Still working. If the server has been idle it can take up to a minute to wake up.
+        </p>
+      ) : null}
     </div>
   )
 }
