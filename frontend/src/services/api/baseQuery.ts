@@ -31,7 +31,7 @@ const refreshMutex = new Mutex()
  * Attaches the access token, and on a 401 tries exactly one refresh before
  * replaying the original request. A second 401 ends the session.
  */
-export const baseQueryWithReauth: BaseQueryFn<
+const reauthQuery: BaseQueryFn<
   string | FetchArgs,
   unknown,
   FetchBaseQueryError
@@ -68,12 +68,57 @@ export const baseQueryWithReauth: BaseQueryFn<
     if (refreshResult.data) {
       api.dispatch(sessionRefreshed(refreshResult.data as TokenPair))
       result = await rawBaseQuery(args, api, extraOptions)
-    } else {
+    } else if (isAuthRejection(refreshResult.error)) {
+      // The server looked at the refresh token and refused it: truly signed out.
       api.dispatch(clearSession())
     }
+    // Anything else (server asleep, no network) says nothing about the token,
+    // so keep it — signing someone out because Render was booting is a bug.
   } finally {
     release()
   }
 
+  return result
+}
+
+const isAuthRejection = (error: FetchBaseQueryError | undefined) =>
+  error?.status === 400 || error?.status === 401 || error?.status === 403
+
+/**
+ * Errors that mean "the request never reached the app": the network failed, or
+ * Render's gateway answered 502/503/504 while the sleeping free-plan server was
+ * still booting. Waking takes up to a minute.
+ */
+export const isServerWaking = (error: FetchBaseQueryError | undefined) =>
+  error?.status === 'FETCH_ERROR' ||
+  error?.status === 502 ||
+  error?.status === 503 ||
+  error?.status === 504
+
+// Roughly a minute of patience in total. Tests must fail fast, so they get none.
+const WAKE_RETRY_DELAYS_MS = import.meta.env.MODE === 'test' ? [] : [2000, 3000, 4000, 5000, 6000, 8000, 10000, 12000]
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * Reads are retried while the server wakes up. Writes are not: a POST that
+ * failed on the way might still have been processed, and repeating it could
+ * double-charge or double-create.
+ */
+export const baseQueryWithReauth: BaseQueryFn<
+  string | FetchArgs,
+  unknown,
+  FetchBaseQueryError
+> = async (args, api, extraOptions) => {
+  let result = await reauthQuery(args, api, extraOptions)
+
+  const method = typeof args === 'string' ? 'GET' : (args.method ?? 'GET').toUpperCase()
+  if (method !== 'GET') return result
+
+  for (const delay of WAKE_RETRY_DELAYS_MS) {
+    if (!isServerWaking(result.error) || navigator.onLine === false) break
+    await sleep(delay)
+    result = await reauthQuery(args, api, extraOptions)
+  }
   return result
 }

@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 
-import { Spinner } from '@/components/ui'
+import { RestoringSession } from '@/features/auth/RestoringSession'
 import { useCurrentUserQuery } from '@/features/auth/authApi'
 import LoginPage from '@/features/auth/LoginPage'
 import ProfilePage from '@/features/auth/ProfilePage'
@@ -39,14 +39,16 @@ export function AppRouter() {
 
   // Re-establish the session on a page reload before deciding where to send
   // anyone, otherwise a refresh would bounce a signed-in user to /login.
-  const { isLoading } = useCurrentUserQuery(undefined, { skip: !accessToken && !bootstrapping })
+  const { isLoading, isError, refetch } = useCurrentUserQuery(undefined, {
+    skip: !accessToken && !bootstrapping,
+  })
+
+  if ((bootstrapping || accessToken) && isError && !user) {
+    return <RestoringSession failed onRetry={() => void refetch()} />
+  }
 
   if (bootstrapping || (accessToken && isLoading && !user)) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Spinner label="Restoring your session" />
-      </div>
-    )
+    return <RestoringSession />
   }
 
   if (!accessToken || !user) {

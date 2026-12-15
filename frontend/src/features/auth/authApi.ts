@@ -52,9 +52,12 @@ export const authApi = apiSlice.injectEndpoints({
         try {
           const { data } = await queryFulfilled
           dispatch(userLoaded(data))
-        } catch {
-          // Refresh already had its chance in baseQuery; this is a dead session.
-          dispatch(clearSession())
+        } catch (error) {
+          // Refresh already had its chance in baseQuery. Only clear the session
+          // if the server actually rejected it — if it merely could not be
+          // reached, the stored token is still good and the router offers a retry.
+          const status = (error as { error?: { status?: unknown } })?.error?.status
+          if (status === 401 || status === 403 || status === 400) dispatch(clearSession())
         }
       },
     }),
