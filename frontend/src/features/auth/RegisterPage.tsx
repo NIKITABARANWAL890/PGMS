@@ -9,6 +9,7 @@ import { apiErrorMessage } from '@/utils/format'
 
 import { AuthLayout } from './LoginPage'
 import { useRegisterMutation } from './authApi'
+import { WakingNote } from './WakingNote'
 
 // Mirrors the backend's own rules, so the obvious mistakes are caught before a
 // round trip. The server re-validates regardless — this is convenience, not
@@ -105,6 +106,7 @@ export default function RegisterPage() {
         <Button type="submit" className="w-full" disabled={isLoading}>
           {isLoading ? 'Creating account…' : 'Create account'}
         </Button>
+        <WakingNote active={isLoading} />
       </form>
     </AuthLayout>
   )

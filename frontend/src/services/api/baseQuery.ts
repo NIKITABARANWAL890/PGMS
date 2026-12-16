@@ -101,7 +101,7 @@ const WAKE_RETRY_DELAYS_MS = import.meta.env.MODE === 'test' ? [] : [2000, 3000,
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
- * Reads are retried while the server wakes up. Writes are not: a POST that
+ * Reads, and sign-in, are retried while the server wakes up. Other writes are not: a POST that
  * failed on the way might still have been processed, and repeating it could
  * double-charge or double-create.
  */
@@ -113,7 +113,10 @@ export const baseQueryWithReauth: BaseQueryFn<
   let result = await reauthQuery(args, api, extraOptions)
 
   const method = typeof args === 'string' ? 'GET' : (args.method ?? 'GET').toUpperCase()
-  if (method !== 'GET') return result
+  const url = typeof args === 'string' ? args : args.url
+  // Signing in is the one write that is safe to repeat: a retried login just
+  // issues another session. Everything else (create, pay, delete) is never repeated.
+  if (method !== 'GET' && url !== '/auth/login') return result
 
   for (const delay of WAKE_RETRY_DELAYS_MS) {
     if (!isServerWaking(result.error) || navigator.onLine === false) break

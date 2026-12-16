@@ -9,6 +9,7 @@ import { InstallApp } from '@/pwa/InstallApp'
 import { apiErrorMessage } from '@/utils/format'
 
 import { useLoginMutation } from './authApi'
+import { WakingNote } from './WakingNote'
 
 const schema = yup.object({
   email: yup.string().required('Email is required').email('Enter a valid email'),
@@ -77,6 +78,7 @@ export default function LoginPage() {
         <Button type="submit" className="w-full" disabled={isLoading}>
           {isLoading ? 'Signing in…' : 'Sign in'}
         </Button>
+        <WakingNote active={isLoading} />
       </form>
     </AuthLayout>
   )
