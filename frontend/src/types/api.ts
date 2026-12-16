@@ -198,3 +198,98 @@ export interface TenantDocument {
   uploaded_at: string
   verified_at: string | null
 }
+
+// ------------------------------------------------------------------ Phase 3
+// Money arrives as strings ("8650.00"), exactly as the API computed it. The UI
+// shows them; it never re-derives a balance or a status.
+
+export type InvoiceItemType = 'rent' | 'electricity' | 'mess' | 'other'
+export type InvoiceStatus = 'unpaid' | 'partial' | 'paid' | 'overdue' | 'void'
+export type PaymentMethod = 'upi' | 'bank_transfer' | 'cash' | 'cheque'
+
+export interface InvoiceItem {
+  id: string
+  item_type: InvoiceItemType
+  label: string | null
+  amount: string
+}
+
+export interface Payment {
+  id: string
+  amount: string
+  method: PaymentMethod
+  paid_on: string
+  note: string | null
+  created_at: string
+  reversed: boolean
+  reversed_at: string | null
+  reverse_reason: string | null
+}
+
+export interface InvoiceRow {
+  id: string
+  tenant_id: string
+  tenant_name: string
+  pg_id: string
+  invoice_month: string
+  due_date: string
+  status: InvoiceStatus
+  total: string
+  paid: string
+  balance: string
+}
+
+export interface Invoice extends InvoiceRow {
+  note: string | null
+  created_at: string
+  void_reason: string | null
+  items: InvoiceItem[]
+  payments: Payment[]
+}
+
+export interface TenantDues {
+  tenant_id: string
+  tenant_name: string
+  phone: string
+  outstanding: string
+  overdue: string
+  open_invoices: number
+  oldest_due_date: string
+}
+
+export interface Dues {
+  month_summary: {
+    month: string
+    invoice_count: number
+    billed: string
+    collected: string
+    outstanding: string
+  }
+  outstanding_total: string
+  overdue_total: string
+  tenants: TenantDues[]
+}
+
+export interface BulkResult {
+  created: number
+  skipped_existing: number
+  skipped_not_billable: number
+}
+
+export interface DepositEntry {
+  id: string
+  amount: string
+  method: PaymentMethod
+  collected_on: string
+  note: string | null
+  reversed: boolean
+  reversed_at: string | null
+  reverse_reason: string | null
+}
+
+export interface Deposit {
+  required: string
+  collected: string
+  pending: string
+  entries: DepositEntry[]
+}

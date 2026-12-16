@@ -233,66 +233,89 @@ CREATE INDEX idx_tenant_documents_tenant ON tenant_documents(tenant_id);
 -- =====================================================================
 -- 5. INVOICES, PAYMENTS, DEPOSITS
 -- =====================================================================
--- Phase 3. Tenant "Bill Detail" wireframe: Rent / Electricity / Mess /
--- Other Charges as separate line items, Total, Due Date, Status.
--- Owner "Bills & Payments" wireframe REQUIRES partial payment support —
--- outstanding = total - sum(payments), never a binary paid/unpaid flag.
+-- Phase 3. Reviewed against the original draft (see Phase_3/plan.md):
+--   * An invoice's status is NOT stored. It is derived (unpaid / partial /
+--     paid / overdue / void) by app/services/billing.py from the items, the
+--     live payments and today's date in India, so it can never drift and
+--     'overdue' needs no midnight job. The old invoice_status enum is gone.
+--   * Money is never hard-deleted: payments and deposit rows are REVERSED
+--     (reversed_at/by + reason, excluded from totals); invoices are VOIDED.
+--   * One live invoice per tenant per month (partial unique index), so a
+--     voided month can be billed again.
+--   * Only 'other' lines may be negative (a discount); the total stays > 0.
 
-CREATE TYPE invoice_status AS ENUM ('unpaid', 'partial', 'paid', 'overdue');
+CREATE TYPE invoice_item_type AS ENUM ('rent', 'electricity', 'mess', 'other');
+CREATE TYPE payment_method AS ENUM ('upi', 'bank_transfer', 'cash', 'cheque');
 
 CREATE TABLE invoices (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id       UUID NOT NULL REFERENCES tenants(id),
-    pg_id           UUID NOT NULL REFERENCES pgs(id),        -- denormalized for reporting queries (Section 10 Reports)
-    invoice_month   DATE NOT NULL,                            -- store as first-of-month, e.g. 2024-05-01
-    total_amount    NUMERIC(10,2) NOT NULL,
+    pg_id           UUID NOT NULL REFERENCES pgs(id),        -- denormalised for dues + Phase 6 reports
+    invoice_month   DATE NOT NULL,                            -- first of the month
+    total_amount    NUMERIC(10,2) NOT NULL,                   -- set only with the items, always their sum
     due_date        DATE NOT NULL,
-    status          invoice_status NOT NULL DEFAULT 'unpaid', -- recalculated on every payment insert (app layer)
+    note            VARCHAR(300),
+    created_by      UUID NOT NULL REFERENCES users(id),
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-    UNIQUE (tenant_id, invoice_month)
+    voided_at       TIMESTAMPTZ,
+    void_reason     VARCHAR(300),
+    CONSTRAINT invoices_total_amount_check CHECK (total_amount > 0),
+    CONSTRAINT invoices_month_is_first_of_month
+        CHECK (invoice_month = date_trunc('month', invoice_month)::date)
 );
 
 CREATE INDEX idx_invoices_tenant ON invoices(tenant_id);
 CREATE INDEX idx_invoices_pg_month ON invoices(pg_id, invoice_month);
-CREATE INDEX idx_invoices_status ON invoices(status);
-
--- Matches the Bill Detail wireframe's exact line-item labels.
-CREATE TYPE invoice_item_type AS ENUM ('rent', 'electricity', 'mess', 'other');
+CREATE UNIQUE INDEX uq_invoices_tenant_month
+    ON invoices(tenant_id, invoice_month) WHERE voided_at IS NULL;
 
 CREATE TABLE invoice_items (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     invoice_id      UUID NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
     item_type       invoice_item_type NOT NULL,
-    label           VARCHAR(100),                -- free text for "other" line items
-    amount          NUMERIC(10,2) NOT NULL
+    label           VARCHAR(100),                -- required in the API for 'other'
+    amount          NUMERIC(10,2) NOT NULL,
+    position        INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT invoice_items_amount_check CHECK (item_type = 'other' OR amount >= 0)
 );
 
 CREATE INDEX idx_invoice_items_invoice ON invoice_items(invoice_id);
 
--- Tenant wireframe "Pay Invoice": tenant states HOW they paid offline;
--- Owner confirms against bank/UPI records. No gateway integration.
-CREATE TYPE payment_method AS ENUM ('upi', 'bank_transfer', 'cash', 'cheque');
-
 CREATE TABLE payments (
-    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    invoice_id          UUID NOT NULL REFERENCES invoices(id),
-    amount              NUMERIC(10,2) NOT NULL CHECK (amount > 0),
-    method               payment_method NOT NULL,
-    proof_url            VARCHAR(500),             -- tenant-uploaded payment proof, per MVP Notes on tenant wireframe
-    recorded_by          UUID NOT NULL REFERENCES users(id),  -- owner or staff who confirmed it
-    paid_on               DATE NOT NULL,
-    created_at            TIMESTAMPTZ NOT NULL DEFAULT now()
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    invoice_id      UUID NOT NULL REFERENCES invoices(id),
+    amount          NUMERIC(10,2) NOT NULL,
+    method          payment_method NOT NULL,
+    paid_on         DATE NOT NULL,
+    note            VARCHAR(200),                -- UTR, cheque number, ...
+    recorded_by     UUID NOT NULL REFERENCES users(id),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    reversed_at     TIMESTAMPTZ,
+    reversed_by     UUID REFERENCES users(id),
+    reverse_reason  VARCHAR(300),
+    CONSTRAINT payments_amount_check CHECK (amount > 0)
 );
 
 CREATE INDEX idx_payments_invoice ON payments(invoice_id);
 
+-- One row per collection, so instalments keep their history. What a tenant
+-- owes is tenants.security_deposit; what is collected is the sum of live rows.
 CREATE TABLE security_deposits (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    tenant_id       UUID UNIQUE NOT NULL REFERENCES tenants(id),
+    tenant_id       UUID NOT NULL REFERENCES tenants(id),
     amount          NUMERIC(10,2) NOT NULL,
-    collected_on    DATE,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+    method          payment_method NOT NULL,
+    collected_on    DATE NOT NULL,
+    note            VARCHAR(200),
+    recorded_by     UUID NOT NULL REFERENCES users(id),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    reversed_at     TIMESTAMPTZ,
+    reversed_by     UUID REFERENCES users(id),
+    reverse_reason  VARCHAR(300),
+    CONSTRAINT security_deposits_amount_check CHECK (amount > 0)
 );
+
+CREATE INDEX idx_security_deposits_tenant ON security_deposits(tenant_id);
 
 
 -- =====================================================================
@@ -480,10 +503,8 @@ CREATE INDEX idx_notifications_user ON notifications(user_id, is_read);
 --    by tenant status could help, but the simplest correct approach is
 --    a transaction that checks-then-assigns.)
 --
--- 2. INVOICE STATUS RECALCULATION: on every INSERT into `payments`,
---    recompute invoices.status by comparing invoices.total_amount to
---    SUM(payments.amount) for that invoice. Never let the UI set
---    status directly — it must always be derived.
+-- 2. INVOICE STATUS: never stored. Derived from items, live payments and
+--    today's date by app/services/billing.py (see section 5).
 --
 -- 3. COMPLAINT ACCOUNTABILITY RULE (Module 4): only users with role
 --    'owner' or 'staff' may transition complaints.status to 'resolved'.

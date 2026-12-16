@@ -9,6 +9,7 @@ import {
   IconFolder,
   IconInfo,
   IconLayers,
+  IconReceipt,
   IconUsers,
 } from '@/components/ui/icons'
 
@@ -34,6 +35,7 @@ const NAV: WorkspaceNavItem[] = [
   { label: 'Rooms', to: 'rooms', icon: <IconDoor />, alsoActiveFor: ['floors'] },
   { label: 'Beds', to: 'beds', icon: <IconBed /> },
   { label: 'Tenants', to: 'tenants', icon: <IconUsers /> },
+  { label: 'Bills', to: 'bills', icon: <IconReceipt /> },
   { label: 'Staff', to: 'staff', icon: <IconUsers /> },
   { label: 'Documents', to: 'documents', icon: <IconFolder />, phase: 6 },
   { label: 'Activity', to: 'activity', icon: <IconActivity />, phase: 6 },

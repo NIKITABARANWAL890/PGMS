@@ -71,3 +71,29 @@ class VerificationStatus(str, enum.Enum):
     PENDING = "pending"
     VERIFIED = "verified"
     REJECTED = "rejected"
+
+
+class InvoiceItemType(str, enum.Enum):
+    RENT = "rent"
+    ELECTRICITY = "electricity"
+    MESS = "mess"
+    OTHER = "other"
+
+
+class PaymentMethod(str, enum.Enum):
+    UPI = "upi"
+    BANK_TRANSFER = "bank_transfer"
+    CASH = "cash"
+    CHEQUE = "cheque"
+
+
+class InvoiceStatus(str, enum.Enum):
+    """Never stored. Derived by app.services.billing from items, payments and
+    today's date, so it cannot drift from the money (and 'overdue' can exist
+    without a job running at midnight)."""
+
+    UNPAID = "unpaid"
+    PARTIAL = "partial"
+    PAID = "paid"
+    OVERDUE = "overdue"
+    VOID = "void"

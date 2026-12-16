@@ -4,14 +4,14 @@ A web platform for PG (Paying Guest) owners to manage properties, beds, tenants,
 rent, complaints and move-outs — and for tenants to see the same information the
 owner sees.
 
-**Current state: Phases 1 and 2 are complete.** Auth, the
+**Current state: Phases 1, 2 and 3 are complete.** Auth, the
 PG → building → floor → room → bed hierarchy, staff PG assignment, tenants,
-bed assignment, tenant logins and ID documents all work end to end. Billing,
-complaints, move-outs and dashboards arrive in Phases 3–6 and are deliberately
-not built yet.
+bed assignment, tenant logins, ID documents, and billing (invoices, partial
+payments, deposits) all work end to end. Complaints, move-outs and dashboards
+arrive in Phases 4–6 and are deliberately not built yet.
 
 See [`Product_plan.md`](Product_plan.md) for the full plan and
-[`Phase_1/`](Phase_1/) and [`Phase_2/`](Phase_2/) for each phase's spec, notes and what was built.
+[`Phase_1/`](Phase_1/) and [`Phase_2/`](Phase_2/) and [`Phase_3/`](Phase_3/) for each phase's spec, notes and what was built.
 
 ---
 
@@ -166,7 +166,7 @@ cd backend
 ```
 
 This builds a throwaway database from `schema.sql`, reads the migrated one, and
-diffs columns, constraints, indexes and enum types for all 10 tables (Phases 1–2).
+diffs columns, constraints, indexes and enum types for all 14 tables (Phases 1–3).
 It exits non-zero on any difference.
 
 ---
@@ -235,7 +235,7 @@ backend/
 │   │   └── routes/            # auth, pgs, structure (building→bed), staff
 │   ├── core/                  # settings, password hashing, JWT
 │   ├── db/                    # declarative base, async session
-│   ├── models/                # the Phase 1–2 tables only (10)
+│   ├── models/                # the Phase 1–3 tables only (14)
 │   ├── schemas/               # Pydantic request/response models
 │   └── main.py
 ├── alembic/versions/          # migrations
@@ -315,11 +315,10 @@ pretending the screens exist.
 
 ---
 
-## What Phases 1–2 do not include
+## What Phases 1–3 do not include
 
 Not oversights — these belong to later phases:
 
-- **Phase 3** — invoices, payments, security deposits
 - **Phase 4** — complaints and their status flow
 - **Phase 5** — move-out notice, inspection, settlement
 - **Phase 6** — real dashboard figures, reports, in-app notifications

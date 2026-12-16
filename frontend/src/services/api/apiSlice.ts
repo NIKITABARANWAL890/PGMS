@@ -11,6 +11,6 @@ import { baseQueryWithReauth } from './baseQuery'
 export const apiSlice = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
-  tagTypes: ['PG', 'PGRooms', 'Staff', 'CurrentUser', 'Tenant', 'TenantDoc'],
+  tagTypes: ['PG', 'PGRooms', 'Staff', 'CurrentUser', 'Tenant', 'TenantDoc', 'Invoice', 'Deposit'],
   endpoints: () => ({}),
 })

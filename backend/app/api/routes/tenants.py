@@ -33,6 +33,7 @@ from app.api.deps import (
     require_role,
 )
 from app.core.security import generate_temp_password, hash_password
+from app.models.billing import Invoice, SecurityDeposit
 from app.models.enums import (
     BedStatus,
     DocumentType,
@@ -44,6 +45,7 @@ from app.models.property import PG, Bed, Building, Floor, Room
 from app.models.refresh_token import RefreshToken
 from app.models.tenant import Tenant, TenantDocument
 from app.models.user import User
+from app.services.billing import today_ist
 from app.schemas.tenant import (
     AssignBed,
     BedLocation,
@@ -356,6 +358,17 @@ async def delete_tenant(tenant_id: uuid.UUID, owner: RequireOwner, db: DbSession
             status.HTTP_409_CONFLICT,
             "Only a tenant who has not moved in yet can be deleted.",
         )
+    # Money records are never deleted, so a tenant who has any cannot be either.
+    has_money = await db.scalar(
+        select(Invoice.id).where(Invoice.tenant_id == tenant.id).limit(1)
+    ) or await db.scalar(
+        select(SecurityDeposit.id).where(SecurityDeposit.tenant_id == tenant.id).limit(1)
+    )
+    if has_money:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This tenant has billing or deposit records, so they cannot be deleted.",
+        )
     await _release_bed(db, tenant)
     login_id = tenant.user_id
     await db.delete(tenant)
@@ -419,8 +432,19 @@ async def change_status(
             raise HTTPException(
                 status.HTTP_409_CONFLICT, "Assign a bed before marking the tenant as moved in."
             )
-        tenant.move_in_date = payload.move_in_date or tenant.move_in_date or date.today()
+        tenant.move_in_date = payload.move_in_date or tenant.move_in_date or today_ist()
     if target == TenantStatus.LEAD_BOOKED:
+        billed = await db.scalar(
+            select(Invoice.id)
+            .where(Invoice.tenant_id == tenant.id, Invoice.voided_at.is_(None))
+            .limit(1)
+        )
+        if billed:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "This tenant has already been billed, so the move-in cannot be undone. "
+                "Void their invoices first.",
+            )
         tenant.move_in_date = None
 
     tenant.status = target

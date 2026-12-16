@@ -1,5 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 
+import InvoiceDetailPage from '@/features/billing/InvoiceDetailPage'
+import OwnerBillingPage, { PGBillsTab } from '@/features/billing/BillingPages'
+import TenantBillsPage from '@/features/billing/TenantBillsPage'
 import { RestoringSession } from '@/features/auth/RestoringSession'
 import { useCurrentUserQuery } from '@/features/auth/authApi'
 import LoginPage from '@/features/auth/LoginPage'
@@ -82,6 +85,7 @@ export function AppRouter() {
       <Routes>
         <Route element={<TenantLayout />}>
           <Route index element={<TenantHomePage />} />
+          <Route path="/bills" element={<TenantBillsPage />} />
           <Route path="/documents" element={<TenantDocumentsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
@@ -106,6 +110,8 @@ export function AppRouter() {
           <Route path="beds" element={<PGBedsTab />} />
           <Route path="staff" element={<PGStaffTab />} />
           <Route path="tenants" element={<PGTenantsTab />} />
+          <Route path="bills" element={<PGBillsTab />} />
+          <Route path="bills/:invoiceId" element={<InvoiceDetailPage />} />
           <Route path="tenants/:tenantId" element={<TenantDetailPage />} />
         </Route>
         {/* One floor, with its rooms and beds inline. A sibling of the
@@ -118,6 +124,7 @@ export function AppRouter() {
         <Route path="/properties/:pgId/floors/:floorId" element={<FloorDetailPage />} />
         <Route path="/rooms-and-beds" element={<RoomsAndBedsPage canManage />} />
         <Route path="/tenants" element={<StaffTenantsPage owner />} />
+        <Route path="/billing" element={<OwnerBillingPage />} />
         <Route path="/staff" element={<StaffPage />} />
         <Route path="/profile" element={<ProfilePage />} />
       </Route>

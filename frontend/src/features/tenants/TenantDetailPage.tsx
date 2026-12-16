@@ -13,6 +13,7 @@ import {
 import type { Tenant, TenantLogin } from '@/types/api'
 import { apiErrorMessage, formatRupees } from '@/utils/format'
 
+import { DepositCard } from '@/features/billing/DepositCard'
 import { DocumentsPanel } from './DocumentsPanel'
 import { BedSelect, StatusBadge, useVacantBeds } from './tenantUi'
 import { TenantFormDrawer } from './TenantFormDrawer'
@@ -101,6 +102,8 @@ export default function TenantDetailPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <LifecycleCard tenant={tenant} />
         <BedCard tenant={tenant} />
+        <DepositCard tenantId={tenant.id} />
+        <BillsCard tenant={tenant} />
         <LoginCard tenant={tenant} />
         <DocumentsPanel tenantId={tenant.id} canUpload canVerify canDelete />
       </div>
@@ -310,6 +313,28 @@ function LoginCard({ tenant }: { tenant: Tenant }) {
       >
         {tenant.has_login ? 'Reset password' : 'Create login'}
       </Button>
+    </Card>
+  )
+}
+
+function BillsCard({ tenant }: { tenant: Tenant }) {
+  const billable = tenant.status === 'move_in' || tenant.status === 'active'
+  return (
+    <Card>
+      <CardTitle>Bills</CardTitle>
+      <p className="mb-3 text-sm text-slate-600">
+        {billable
+          ? 'Create this tenant\'s monthly invoice and record what they pay.'
+          : 'Bills start once the tenant has moved in.'}
+      </p>
+      {billable ? (
+        <Link
+          to={`/properties/${tenant.pg_id}/bills`}
+          className="text-sm font-medium text-brand-600 hover:underline"
+        >
+          Open bills &amp; payments →
+        </Link>
+      ) : null}
     </Card>
   )
 }

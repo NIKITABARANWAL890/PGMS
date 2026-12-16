@@ -3,7 +3,8 @@ export function formatRupees(value: string | number | null | undefined): string 
   if (value === null || value === undefined || value === '') return '—'
   const amount = typeof value === 'string' ? Number(value) : value
   if (Number.isNaN(amount)) return '—'
-  return `₹ ${amount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+  // Whole rupees read cleanly (₹ 8,650); paise only appear when there are some.
+  return `₹ ${amount.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
 }
 
 export function occupancyPercent(occupied: number, total: number): string {

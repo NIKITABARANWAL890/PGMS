@@ -1,6 +1,6 @@
 """Scope guard: nothing from a later phase may creep in early.
 
-Phases 1-2 own ten tables. Billing, complaints, move-outs and notices wait.
+Phases 1-3 own fourteen tables. Complaints, move-outs and notices wait.
 
 These are plain synchronous checks -- they inspect the app's own metadata, so
 they need no database and no event loop.
@@ -9,17 +9,21 @@ they need no database and no event loop.
 from __future__ import annotations
 
 
-def test_no_phase_3_to_6_tables_are_modelled():
-    """Phases 1-2 own 10 tables. Anything else here would be the next phase's work."""
+def test_no_phase_4_to_6_tables_are_modelled():
+    """Phases 1-3 own 14 tables. Anything else here would be the next phase's work."""
     from app.models import Base
 
     assert sorted(Base.metadata.tables) == [
         "beds",
         "buildings",
         "floors",
+        "invoice_items",
+        "invoices",
+        "payments",
         "pgs",
         "refresh_tokens",
         "rooms",
+        "security_deposits",
         "staff_assignments",
         "tenant_documents",
         "tenants",
@@ -27,14 +31,11 @@ def test_no_phase_3_to_6_tables_are_modelled():
     ]
 
 
-def test_no_billing_complaint_or_moveout_endpoints_exist():
+def test_no_complaint_or_moveout_endpoints_exist():
     from app.main import app
 
     paths = list(app.openapi()["paths"])
     forbidden = (
-        "invoice",
-        "bill",
-        "payment",
         "complaint",
         "moveout",
         "move-out",
@@ -43,7 +44,7 @@ def test_no_billing_complaint_or_moveout_endpoints_exist():
         "notification",
     )
     offenders = [p for p in paths if any(word in p.lower() for word in forbidden)]
-    assert offenders == [], f"Phase 3-6 endpoints leaked into Phase 2: {offenders}"
+    assert offenders == [], f"Phase 4-6 endpoints leaked into Phase 3: {offenders}"
 
 
 def test_no_staff_permissions_table_exists():

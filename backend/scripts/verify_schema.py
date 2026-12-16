@@ -1,4 +1,4 @@
-"""Prove the Alembic migration reproduces schema.sql for the Phase 1-2 tables.
+"""Prove the Alembic migration reproduces schema.sql for the Phase 1-3 tables.
 
 sql/schema.sql is the human-readable reference for what the database should
 look like; the migration is what actually builds it. Those two can drift, and
@@ -6,7 +6,7 @@ nothing would notice. This script makes the comparison mechanical:
 
   1. build a throwaway database from sql/schema.sql,
   2. read the live migrated database,
-  3. diff columns, constraints and indexes for the 10 in-scope tables, plus the
+  3. diff columns, constraints and indexes for the 14 in-scope tables, plus the
      enum types they use.
 
     python scripts/verify_schema.py
@@ -41,6 +41,10 @@ PHASE1_TABLES = [
     "staff_assignments",
     "tenants",
     "tenant_documents",
+    "invoices",
+    "invoice_items",
+    "payments",
+    "security_deposits",
 ]
 PHASE1_ENUMS = [
     "user_role",
@@ -50,6 +54,8 @@ PHASE1_ENUMS = [
     "tenant_status",
     "document_type",
     "verification_status",
+    "invoice_item_type",
+    "payment_method",
 ]
 
 REFERENCE_DB = "phase1_schema_reference"
@@ -209,7 +215,7 @@ def main() -> int:
         return 1
 
     print(
-        f"\nOK — all {len(PHASE1_TABLES)} Phase 1-2 tables and "
+        f"\nOK — all {len(PHASE1_TABLES)} Phase 1-3 tables and "
         f"{len(PHASE1_ENUMS)} enum types match schema.sql exactly."
     )
     return 0

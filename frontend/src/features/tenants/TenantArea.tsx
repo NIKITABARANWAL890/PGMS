@@ -1,19 +1,23 @@
-import { Outlet } from 'react-router-dom'
+import { Link, Outlet } from 'react-router-dom'
 
 import { Card, CardTitle, EmptyState, ErrorNote, MetricCard, Spinner } from '@/components/ui'
 import { AppShell, PageHeader, type NavItem } from '@/components/ui/AppShell'
-import { IconBed, IconDashboard, IconFolder } from '@/components/ui/icons'
+import { IconBed, IconDashboard, IconFolder, IconReceipt } from '@/components/ui/icons'
 import { useAppSelector } from '@/hooks/redux'
 import { apiErrorMessage, formatRupees } from '@/utils/format'
 
+import { useMyInvoicesQuery } from '@/features/billing/billingApi'
+import { InvoiceStatusBadge, monthLabel } from '@/features/billing/billingUi'
+import { pickCurrentBill } from '@/features/billing/TenantBillsPage'
 import { DocumentsPanel } from './DocumentsPanel'
 import { StatusBadge } from './tenantUi'
 import { useGetMyTenantQuery } from './tenantsApi'
 
 // The tenant's own shell. Deliberately small: a tenant sees their stay and their
-// documents. Bills and complaints arrive in later phases and are not listed yet.
+// bills and documents. Complaints arrive in a later phase and are not listed yet.
 const TENANT_NAV: NavItem[] = [
   { label: 'My stay', to: '/', icon: <IconDashboard /> },
+  { label: 'Bills', to: '/bills', icon: <IconReceipt /> },
   { label: 'Documents', to: '/documents', icon: <IconFolder /> },
 ]
 
@@ -81,6 +85,8 @@ export function TenantHomePage() {
         <MetricCard label="Move-in date" value={formatDate(tenant.move_in_date)} />
       </div>
 
+      <BillGlance />
+
       <Card className="mt-4">
         <CardTitle>My details</CardTitle>
         <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
@@ -114,5 +120,30 @@ export function TenantDocumentsPage() {
         <DocumentsPanel tenantId={tenant.id} canUpload canVerify={false} canDelete />
       </div>
     </>
+  )
+}
+
+/** A one-line look at the bill that matters most, linking to the full page. */
+function BillGlance() {
+  const { data: invoices = [] } = useMyInvoicesQuery()
+  const bill = pickCurrentBill(invoices)
+  if (!bill) return null
+  const owing = Number(bill.balance) > 0
+  return (
+    <Link to="/bills" className="mt-4 block">
+      <Card className="transition-shadow hover:shadow-md">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+              {owing ? 'Current bill' : 'Latest bill'} · {monthLabel(bill.invoice_month)}
+            </p>
+            <p className={`mt-1 text-xl font-semibold ${owing ? 'text-red-700' : 'text-emerald-700'}`}>
+              {owing ? `${formatRupees(bill.balance)} to pay` : 'All paid'}
+            </p>
+          </div>
+          <InvoiceStatusBadge status={bill.status} />
+        </div>
+      </Card>
+    </Link>
   )
 }
